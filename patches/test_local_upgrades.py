@@ -251,3 +251,13 @@ def test_structured_desktop_memory_marks_dead_zone_on_zero_delta():
     asyncio.run(brain.run("click target"))
     assert "Dead zones" in provider.seen_contexts[1]
     assert "(50,50)" in provider.seen_contexts[1]
+
+
+def test_same_app_matches_localized_chinese_macos_names():
+    from freefall.brain.loop import same_app
+
+    assert same_app("Notes", "备忘录")
+    assert same_app("备忘录", "Notes")
+    assert same_app("System Settings", "系统设置")
+    assert same_app("WeChat", "微信")
+    assert not same_app("Notes", "Google Chrome")
