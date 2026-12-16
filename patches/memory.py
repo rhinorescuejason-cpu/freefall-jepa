@@ -33,6 +33,7 @@ class DesktopMemory:
     verified_hits: list[SpatialLandmark] = field(default_factory=list)
     dead_zones: list[SpatialLandmark] = field(default_factory=list)
     _pending_clicks: list[SpatialLandmark] = field(default_factory=list)
+    _recent_scroll_dirs: list[str] = field(default_factory=list)
     stall_turns: int = 0
 
     def reset(self) -> None:
@@ -44,6 +45,7 @@ class DesktopMemory:
         self.verified_hits.clear()
         self.dead_zones.clear()
         self._pending_clicks.clear()
+        self._recent_scroll_dirs.clear()
         self.stall_turns = 0
 
     def record_action(self, verb: str, args: dict, *, turn: int, ok: bool, space: str = "pixels", frame_w: int = 0, frame_h: int = 0) -> None:
@@ -52,6 +54,16 @@ class DesktopMemory:
                 cx, cy = self._norm_xy(args["x"], args["y"], space, frame_w, frame_h)
                 self._add_dead_zone(SpatialLandmark(self.current_app or "screen", cx, cy, verb, turn, delta=0.0, worked=False))
             return
+
+        if verb == "scroll":
+            dy = int(args.get("dy", 0))
+            if dy != 0:
+                self._recent_scroll_dirs.append("down" if dy > 0 else "up")
+                if len(self._recent_scroll_dirs) > 6:
+                    self._recent_scroll_dirs.pop(0)
+            return
+        if verb in ("open", "type", "el_type", "click", "double"):
+            self._recent_scroll_dirs.clear()
 
         if verb == "open":
             app = str(args.get("text", "")).strip()
@@ -121,11 +133,21 @@ class DesktopMemory:
         if self.dead_zones:
             dzs = ", ".join(f"{d.app}@({d.x},{d.y})[{unit}]" for d in self.dead_zones[-5:])
             parts.append(f"Dead zones (NO screen effect — AVOID clicking these again): {dzs}")
+        if self.is_scroll_oscillating():
+            parts.append(
+                "WARNING: Repeated up/down scrolling detected — STOP scrolling back and forth! "
+                "Use press cmd+- (or ctrl+-) to zoom out and see inputs + results together, or press cmd+f to jump directly to target text."
+            )
         if self.stall_turns >= 2:
             parts.append(f"WARNING: {self.stall_turns} consecutive turns had near-zero screen change; change strategy or shortcut.")
         if not parts:
             return ""
         return "Structured Desktop Memory (do not repeat completed milestones or click dead zones):\n- " + "\n- ".join(parts)
+
+    def is_scroll_oscillating(self) -> bool:
+        """True when the agent scrolled >=4 times in a row with direction reversals (saw-toothing)."""
+        dirs = self._recent_scroll_dirs
+        return len(dirs) >= 4 and ("up" in dirs and "down" in dirs)
 
     def _add_milestone(self, text: str) -> None:
         if not self.milestones or self.milestones[-1] != text:

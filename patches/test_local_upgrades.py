@@ -261,3 +261,16 @@ def test_same_app_matches_localized_chinese_macos_names():
     assert same_app("System Settings", "系统设置")
     assert same_app("WeChat", "微信")
     assert not same_app("Notes", "Google Chrome")
+
+
+def test_scroll_oscillation_watchdog_warns_to_zoom_or_find():
+    from freefall.brain.memory import DesktopMemory
+
+    mem = DesktopMemory()
+    for dy in (400, -500, 400, -600):
+        mem.record_action("scroll", {"dy": dy}, turn=1, ok=True)
+    assert mem.is_scroll_oscillating()
+    rendered = mem.render()
+    assert "cmd+-" in rendered and "cmd+f" in rendered
+    mem.record_action("click", {"x": 100, "y": 100}, turn=2, ok=True)
+    assert not mem.is_scroll_oscillating()
