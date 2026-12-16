@@ -40,16 +40,17 @@ All numbers below were measured directly on an **Apple M4 Max (128 GB unified me
     - Turn 2: `in=2,150 / out=8` (`click` target chat in sidebar, stopped to verify)
     - Turn 3: `in=2,161 / out=18` (`click` input + `type` + `press return`)
     - Turn 4: `in=2,186 / out=28` (`done`)
-    - **Total**: **`8,630` input tokens + `67` output tokens** (~`2,157` input tokens/turn, **< $0.002** total cost).
+    - **Total**: **`8,630` input tokens + `67` output tokens** (~`2,157` input tokens/turn, **~$0.014** at Gemini 3.5 Flash `$1.50 / 1M` input & `$9.00 / 1M` output incl. thinking).
 
-### Test 6: Long-Horizon Multi-App Boss Suite (Freefall-JEPA v0.2 + Spatial Memory + Scroll Damper & Breaker)
-All three multi-app stress tests ran live on **Apple M4 Max (`1024×576`, `gemini:gemini-3.5-flash` `thinkingLevel: "low"`, `max_turns = 30`)**:
+### Test 6: Long-Horizon Multi-App Boss Suite (Freefall-JEPA v0.2 / v0.2.1 + Spatial Memory + Scroll Damper & Breaker)
+All multi-app stress tests ran live on **Apple M4 Max (`1024×576`, `gemini:gemini-3.5-flash` `thinkingLevel: "low"`, `max_turns = 30`)**. USD costs below are calibrated to official Gemini 3.5 Flash pricing (`$1.50 / 1M` input, `$9.00 / 1M` output incl. thinking tokens) and cross-checked against live Google AI Studio Billing:
 
-| Boss Test | Workflow Tested | Before Scroll Damper/Breaker | **After v0.2 Upgrades** | Measured Tokens & Est. Cost |
+| Boss Test | Workflow Tested | Before Scroll Damper/Breaker | **After v0.2 / v0.2.1 Upgrades** | Measured Tokens & Real Cost |
 | :--- | :--- | :--- | :--- | :--- |
-| **Boss 1 (3-App Relay)** | Chrome interactive Voiceover Calculator (read default → increase volume → read updated) → macOS Calculator arithmetic → Apple Notes 4-line summary | Failed (`max_turns = 30`, 20 turns stuck in `±300/±500/±800` scroll sawtooth) | **100% Done** (`11 turns / 36/36 ok / 49.1s`; hands-off repeat with live `SCROLL-DAMP` & `SCROLL-BREAKER` intervention: `25 turns / 63/63 ok / 90.9s`) | `32,603 in / 462 out` (~$0.011) |
-| **Boss 2 (5-Step Web Recon)** | Open site → Skills category filter → Tools pricing lookup (2 tools) → Apple Notes structured comparison | — | **100% Done** (`15 turns / 61/61 ok / 47.54s`) | ~`43K in / 1.1K out` (~$0.015) |
-| **Boss 3 (Dual-Tab GitHub + Calc + Notes)** | Open 2 fresh GitHub repo tabs (`zju3dv/SuperNav` & `zju3dv/SADL`) → read live Stars (`316`, `299`) → macOS Calculator sum (`615`) & diff (`17`) → Apple Notes synthesis card | — | **100% Done** (`9 turns / 40/40 ok / 35.33s`, 100% digit-for-digit API verified) | **`26,722 in / 492 out` (~$0.009)** |
+| **Boss 1 (3-App Relay)** | Chrome interactive Voiceover Calculator (read default → increase volume → read updated) → macOS Calculator arithmetic → Apple Notes 4-line summary | Failed (`max_turns = 30`, 20 turns stuck in `±300/±500/±800` scroll sawtooth) | **100% Done** (`11 turns / 36/36 ok / 49.1s`; hands-off repeat with live `SCROLL-DAMP` & `SCROLL-BREAKER` intervention: `25 turns / 63/63 ok / 90.9s`) | `32,603 in / 462 out` (~$0.05) |
+| **Boss 2 (5-Step Web Recon)** | Open site → Skills category filter → Tools pricing lookup (2 tools) → Apple Notes structured comparison | — | **100% Done** (`15 turns / 61/61 ok / 47.54s`) | ~`43K in / 1.1K out` (~$0.07) |
+| **Boss 3 (Dual-Tab GitHub + Calc + Notes)** | Open 2 fresh GitHub repo tabs (`zju3dv/SuperNav` & `zju3dv/SADL`) → read live Stars (`316`, `299`) → macOS Calculator sum (`615`) & diff (`17`) → Apple Notes synthesis card | — | **100% Done** (`9 turns / 40/40 ok / 35.33s`, 100% digit-for-digit API verified) | **`26,722 in / 492 out` (~$0.045)** |
+| **Live Billing-Verified Demo (v0.2.1)** | Open `freefall-jepa` GitHub tab → open ShortsCutAI Astra Cost Calculator (`8 → 10` eps: `$76→$95` vs `$41.84→$52.30`) → macOS Calculator (`$42.70/mo`) → Apple Notes 4-line card | — | **100% Done** (`12 turns / 60/60 ok / 48.73s`, 0 wasted focus turns, 0 duplicate lines) | **`39,030 in / 610 out` — exact `$0.05` deducted on live Google AI Studio Billing (`$4.07 → $4.02`)** |
 
 - **Why Boss 1 went from 30-turn failure → 11-turn pass**: Adding **binary-search reverse-scroll damping** (halving reverse `dy` after an overshoot + clamping wild `±500..±800` jumps) plus a **hard scroll-oscillation breaker** (blocking further scrolls after `>=2` reversals and forcing `cmd+f` / `cmd+-`) plus **keyboard-direct macOS Calculator input** eliminated the long-page scroll sawtooth completely.
 
