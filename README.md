@@ -36,7 +36,7 @@ Task B: *"Open desktop messaging app, switch to a named chat window, and type & 
 
 ### 2. Goal-Conditioned JEPA Attention Router (Live Kimi API Closed-Loop Benchmark)
 
-Inspired by [INTACT-JEPA](https://arxiv.org/abs/2502.00000)-style goal-conditioned latent dynamics, `jepa_router/` runs locally in **7.51 ms/frame** (pure NumPy + Pillow, zero GPU required) to suppress background nuisance animations (clocks, live meters, scrolling tickers) and crop only goal-relevant regions + unexpected modal popups before calling a VLM:
+Inspired by [INTACT-JEPA (`zju3dv/INTACT-JEPA`)](https://github.com/zju3dv/INTACT-JEPA)-style goal-conditioned latent dynamics, `jepa_router/` runs locally in **7.51 ms/frame** (pure NumPy + Pillow, zero GPU required) to suppress background nuisance animations (clocks, live meters, scrolling tickers) and crop only goal-relevant regions + unexpected modal popups before calling a VLM:
 
 ![Closed-Loop Storyboard](benchmarks/closed_loop_storyboard.png)
 
