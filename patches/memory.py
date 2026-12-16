@@ -34,6 +34,7 @@ class DesktopMemory:
     dead_zones: list[SpatialLandmark] = field(default_factory=list)
     _pending_clicks: list[SpatialLandmark] = field(default_factory=list)
     _recent_scroll_dirs: list[str] = field(default_factory=list)
+    _recent_scroll_dys: list[int] = field(default_factory=list)
     stall_turns: int = 0
 
     def reset(self) -> None:
@@ -46,6 +47,7 @@ class DesktopMemory:
         self.dead_zones.clear()
         self._pending_clicks.clear()
         self._recent_scroll_dirs.clear()
+        self._recent_scroll_dys.clear()
         self.stall_turns = 0
 
     def record_action(self, verb: str, args: dict, *, turn: int, ok: bool, space: str = "pixels", frame_w: int = 0, frame_h: int = 0) -> None:
@@ -59,11 +61,15 @@ class DesktopMemory:
             dy = int(args.get("dy", 0))
             if dy != 0:
                 self._recent_scroll_dirs.append("down" if dy > 0 else "up")
+                self._recent_scroll_dys.append(dy)
                 if len(self._recent_scroll_dirs) > 6:
                     self._recent_scroll_dirs.pop(0)
+                if len(self._recent_scroll_dys) > 6:
+                    self._recent_scroll_dys.pop(0)
             return
-        if verb in ("open", "type", "el_type", "click", "double"):
+        if verb in ("open", "type", "el_type", "click", "double", "press"):
             self._recent_scroll_dirs.clear()
+            self._recent_scroll_dys.clear()
 
         if verb == "open":
             app = str(args.get("text", "")).strip()
@@ -144,10 +150,18 @@ class DesktopMemory:
             return ""
         return "Structured Desktop Memory (do not repeat completed milestones or click dead zones):\n- " + "\n- ".join(parts)
 
-    def is_scroll_oscillating(self) -> bool:
-        """True when the agent scrolled >=4 times in a row with direction reversals (saw-toothing)."""
+    def scroll_reversals(self) -> int:
+        """Count direction reversals in the recent consecutive scroll sequence."""
         dirs = self._recent_scroll_dirs
-        return len(dirs) >= 4 and ("up" in dirs and "down" in dirs)
+        return sum(1 for a, b in zip(dirs, dirs[1:]) if a != b)
+
+    def last_scroll_dy(self) -> int | None:
+        return self._recent_scroll_dys[-1] if self._recent_scroll_dys else None
+
+    def is_scroll_oscillating(self) -> bool:
+        """True when the agent scrolled >=3 times in a row with direction reversals (saw-toothing)."""
+        dirs = self._recent_scroll_dirs
+        return len(dirs) >= 3 and ("up" in dirs and "down" in dirs)
 
     def _add_milestone(self, text: str) -> None:
         if not self.milestones or self.milestones[-1] != text:

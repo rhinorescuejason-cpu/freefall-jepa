@@ -274,3 +274,49 @@ def test_scroll_oscillation_watchdog_warns_to_zoom_or_find():
     assert "cmd+-" in rendered and "cmd+f" in rendered
     mem.record_action("click", {"x": 100, "y": 100}, turn=2, ok=True)
     assert not mem.is_scroll_oscillating()
+
+
+def test_scroll_damper_halves_reverse_scroll_and_clamps_huge_jumps():
+    f1 = Frame(jpeg=_jpeg((240, 240, 240)), width=200, height=120, t=0.0, seq=1)
+    f2 = Frame(jpeg=_jpeg((200, 200, 200)), width=200, height=120, t=1.0, seq=2)
+    f3 = Frame(jpeg=_jpeg((160, 160, 160)), width=200, height=120, t=2.0, seq=3)
+    turns = [
+        "scroll 100 60 0 800\n",
+        "scroll 100 60 0 -600\n",
+        'done "ok"\n',
+    ]
+    brain, sink, _ = _make_brain(turns, [f1, f2, f3], dry_run=False)
+    res = asyncio.run(brain.run("scroll page"))
+    assert res.status == "done"
+    assert sink.executed[0] == "scroll 100 60 0 360"
+    assert sink.executed[1] == "scroll 100 60 0 -180"
+
+
+def test_scroll_oscillation_hard_breaker_blocks_after_two_reversals():
+    f = [Frame(jpeg=_jpeg((200 - i * 20, 200, 200)), width=200, height=120, t=float(i), seq=i + 1) for i in range(6)]
+    turns = [
+        "scroll 100 60 0 240\n",
+        "scroll 100 60 0 -240\n",
+        "scroll 100 60 0 240\n",
+        "scroll 100 60 0 -240\n",
+        'press cmd+f\ndone "found"\n',
+    ]
+    brain, sink, _ = _make_brain(turns, f, dry_run=False)
+    res = asyncio.run(brain.run("find table"))
+    assert res.status == "done"
+    assert len([c for c in sink.executed if c.startswith("scroll ")]) == 3
+    assert any("blocked: scroll oscillation" in line for line in brain.confirmed)
+    assert "press cmd+f" in sink.executed
+
+
+def test_apple_cn_calculator_and_notes_aliases_resolve():
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        for app in ("Calculator.app", "Notes.app"):
+            (root / app).mkdir()
+        assert _resolve_macos_app_name("苹果计算器", (root,)) == "Calculator"
+        assert _resolve_macos_app_name("苹果备忘录", (root,)) == "Notes"
+        assert _resolve_macos_app_name("Apple Calculator", (root,)) == "Calculator"

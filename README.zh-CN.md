@@ -29,6 +29,8 @@
 | **Freefall-JEPA + Gemini 3.5 Flash (`minimal`)** | `1024×576` | `1.8–2.5s` | **26/26 `ok`**（0 误杀） | **0%（跑满 12 轮）** | 跑满 12 轮 | 点击准很多，但零思考模式中途迷路重开标签页，耗光 12 轮 |
 | **Freefall-JEPA + Gemini 3.5 Flash (`low` 轻思考)** | `1024×576` | `2.2–4.2s` | **11/11 `ok`**（任务 A） | **100% 完成（3 轮 / `18.57s`）** | **总 Token 节省约 65%–75%**（对比 12 轮） | 新开标签页直达 GitHub 榜单，第 3 轮精准点进第一名 `build-your-own-x` |
 | **Freefall-JEPA + Gemini 3.5 Flash (`low` 轻思考)** | `1024×576` | `2.1–4.9s` | **6/6 `ok`**（任务 B） | **100% 完成（4 轮）** | **精确 `8,630` 输入 / `67` 输出** *(约 \$0.002/次)* | 屏幕硬屏障强制确认窗口正确后再打字发送，**0 错发** |
+| **Freefall-JEPA v0.2（魔王 3：双标签+计算器+备忘录）** | `1024×576` | `1.6–4.4s` | **40/40 `ok`** | **100% 完成（9 轮 / `35.33s`）** | **精确 `26,722` 输入 / `492` 输出** *(约 \$0.009/次)* | 双新标签实时查 GitHub Star（316/299）→ 苹果计算器（615/17）→ 苹果备忘录卡片，100% API 验真 |
+| **Freefall-JEPA v0.2（魔王 1 & 2 网页调参/深度侦察）** | `1024×576` | `1.6–6.2s` | **36/36 `ok`** / **61/61 `ok`** | **100% 完成（`11 轮 / 49.1s` & `15 轮 / 47.5s`）** | **约 \$0.011–\$0.015 / 次** | 反向滚动阻尼 + 硬熔断彻底消灭 20 轮来回滚屏死循环 |
 
 > 完整日志分析与单轮明细见：[`benchmarks/MODEL_BENCHMARKS.md`](benchmarks/MODEL_BENCHMARKS.md)。
 
@@ -55,9 +57,9 @@
 
 ---
 
-## 本项目包含的 9 项确定性升级（一键打补丁）
+## 本项目包含的 10 项确定性升级（一键打补丁）
 
-全部打包在经过 `git apply --check` 验证的补丁 [`patches/freefall-jepa.patch`](patches/freefall-jepa.patch) + [`patches/memory.py`](patches/memory.py) 和 13 项单元测试 [`patches/test_local_upgrades.py`](patches/test_local_upgrades.py) 中：
+全部打包在经过 `git apply --check` 验证的补丁 [`patches/freefall-jepa.patch`](patches/freefall-jepa.patch) + [`patches/memory.py`](patches/memory.py) 和 18 项单元测试 [`patches/test_local_upgrades.py`](patches/test_local_upgrades.py) 中：
 
 1. **浏览器新标签页硬保护（`cmd+l → cmd+t`）**：只要指令没明确要求操作当前页，底层自动把 `cmd+l` 升级为 `cmd+t`，绝不覆写你正在看的网页。
 2. **云端模型 8 秒防误杀窗口 + MAD 像素容差**：Swift 客户端（`Safety.swift`、`ClientSession.swift`）和 Python 服务端（`dispatch.py`）窗口从 `1.5s` 提到 `8.0s`，检测半径缩至 `24px`，并用平均绝对像素差替代 JPEG 逐字节相等，彻底解决 Kimi / Gemini 点击被 `stale_target` 丢弃的问题。
@@ -70,7 +72,8 @@
 6. **4 层 macOS 应用名模糊匹配**：支持中英文别名（微信、钉钉、飞书、谷歌浏览器、系统设置等）、忽略空格/横杠/大小写（`SlackApp → Slack App`）、简称子串、轻度拼写纠错。
 7. **原生 `1024px` 省 Token 截屏 + 轻思考配置 + 开机免终端自启**：在 Swift `Capture.swift` 内原生缩放保持 **1:1 坐标对齐**；支持 `config.toml` 配置 `gemini_thinking_level = "low"`、自动加载 `~/.config/freefall/{gemini,kimi}.env`、自动探测本机代理端口、补齐中文高危安全词（删除/付款/转账/下单/发邮件）以及每轮精确 `in/out` Token 日志。
 8. **可恢复错误自动重规划**：安全 `deny` 依然立刻熔断，但普通执行失败（如应用名错、临时异常）改为反馈大脑在下一轮自我纠正，不再第一轮一错就杀全盘。
-9. **受 SuperNav 启发的「结构化桌面空间记忆」（`patches/memory.py`）**：借鉴 [zju3dv/SuperNav](https://github.com/zju3dv/SuperNav) 的空间记忆架构，让 Freefall 跑 20+ 轮长任务不再失忆——持续追踪已访问 App、已完成里程碑、已输入的网址/内容，并把点击坐标自动分类为**有效命中地标（Verified Hits）**与**无效死区（Dead Zones，点击后画面零变化）**，后续轮次直接绕开死区、绝不原地重头再来。
+9. **受 SuperNav 启发的「结构化桌面空间记忆」（`patches/memory.py`）**：借鉴 [zju3dv/SuperNav](https://github.com/zju3dv/SuperNav) 的空间记忆架构，让 Freefall 跑 20–30 轮长任务不再失忆——持续追踪已访问 App、已完成里程碑、已输入的网址/内容，并把点击坐标自动分类为**有效命中地标（Verified Hits）**与**无效死区（Dead Zones，点击后画面零变化）**，后续轮次直接绕开死区、绝不原地重头再来。
+10. **反向滚动二进制阻尼 + 滚动震荡硬熔断 + 锐化 `inspect`**：对超大滚动步长限幅、反向回滚时自动减半 `dy` 精准落位、连续折返 `>=2` 次直接硬拦截并强制改用 `cmd+f` / `cmd+-`；同时 `inspect` 局部放大升级为 `LANCZOS` + 轻度锐化，并补齐中文 macOS 应用等价判定（`Notes ↔ 备忘录`、`Calculator ↔ 计算器`、`System Settings ↔ 系统设置`）。
 
 ---
 

@@ -29,6 +29,8 @@ Task B: *"Open desktop messaging app, switch to a named chat window, and type & 
 | **Freefall-JEPA + Gemini 3.5 Flash (`minimal`)** | `1024×576` | `1.8–2.5s` | **26/26 `ok`** (`0 stale`) | **0% (Hit 12-turn cap)** | 12 turns burned | Accurate clicks, but zero-thinking lost track mid-task and restarted from Google |
 | **Freefall-JEPA + Gemini 3.5 Flash (`low`)** | `1024×576` | `2.2–4.2s` | **11/11 `ok`** (Task A) | **100% Done (3 turns, `18.57s`)** | **~65%–75% fewer tokens** vs 12-turn baseline | Opened fresh tab, jumped straight to GitHub stars search, clicked #1 repo (`build-your-own-x`) |
 | **Freefall-JEPA + Gemini 3.5 Flash (`low`)** | `1024×576` | `2.1–4.9s` | **6/6 `ok`** (Task B) | **100% Done (4 turns)** | **`8,630` in / `67` out** *(exact, ~\$0.002/run)* | Screen barrier verified exact chat window before typing; **0 wrong-window sends** |
+| **Freefall-JEPA v0.2 + Spatial Memory + Scroll Breaker** | `1024×576` | `1.6–4.4s` | **40/40 `ok`** *(Boss 3: 3-App Relay)* | **100% Done (9 turns, `35.33s`)** | **`26,722` in / `492` out** *(exact, ~\$0.009/run)* | 2 fresh GitHub tabs (`316` & `299` stars, API-verified) → macOS Calculator (`615`, `17`) → Apple Notes card |
+| **Freefall-JEPA v0.2 (Interactive Web Calc + Calc + Notes)** | `1024×576` | `1.6–6.2s` | **36/36 `ok`** *(Boss 1)* / **61/61 `ok`** *(Boss 2)* | **100% Done (`11t / 49.1s` & `15t / 47.5s`)** | **\$0.011–\$0.015 / run** | Eliminated 20-turn scroll sawtooth via reverse-scroll damping + hard oscillation breaker |
 
 > Full raw logs and breakdown: [`benchmarks/MODEL_BENCHMARKS.md`](benchmarks/MODEL_BENCHMARKS.md).
 
@@ -55,9 +57,9 @@ Inspired by [INTACT-JEPA (`zju3dv/INTACT-JEPA`)](https://github.com/zju3dv/INTAC
 
 ---
 
-## What Freefall-JEPA Upgrades (9 Deterministic Fixes)
+## What Freefall-JEPA Upgrades (10 Deterministic Fixes)
 
-Included as a clean, `git apply`-verified patch (`patches/freefall-jepa.patch` + `patches/memory.py`) + 13-case regression suite (`patches/test_local_upgrades.py`):
+Included as a clean, `git apply`-verified patch (`patches/freefall-jepa.patch` + `patches/memory.py`) + 18-case regression suite (`patches/test_local_upgrades.py`):
 
 1. **Browser Tab-Safety Guard (`cmd+l → cmd+t`)**: Hard-rewrites bare `press cmd+l` / `ctrl+l` into `press cmd+t` / `ctrl+t` on fresh tasks unless the prompt explicitly targets the current tab (`current page`, `reload`, `当前页`, etc.).
 2. **Cloud-Model Stale Window (`1.5s → 8.0s`) + MAD Pixel Tolerance**: Updates Swift `Safety.swift` / `ClientSession.swift` (`staleMs: 8000`, `radius: 24`) and Python `dispatch.py` (`stale_s=8.0`, mean absolute diff `> 12` instead of exact JPEG byte equality) so cloud reasoning latency (2–6s) stops getting silently dropped as `stale_target`.
@@ -72,7 +74,8 @@ Included as a clean, `git apply`-verified patch (`patches/freefall-jepa.patch` +
    - Shrinks frames inside Swift `Capture.swift` so coordinates remain **1:1 aligned** (saving ~36% pixels natively).
    - Adds `gemini_thinking_level` in `config.toml`, auto-loads `~/.config/freefall/{gemini,kimi}.env`, auto-detects local HTTP proxy (`FREEFALL_LOCAL_PROXY_PORTS`), fixes Kimi `temperature = 1`, adds Chinese high-risk safety keywords (`删除 / 付款 / 转账 / 发邮件 / 下单`), and logs exact per-turn `in/out` tokens.
 8. **Recoverable Error Replan**: Distinguishes hard security `deny` (still stops immediately) from recoverable client errors (feeds error back to the brain to replan instead of killing the task on turn 1).
-9. **SuperNav-Inspired Structured Desktop Spatial Memory (`patches/memory.py`)**: Inspired by [zju3dv/SuperNav](https://github.com/zju3dv/SuperNav)'s spatial memory for long-horizon agents, maintains a compact structured memory across 20+ turns: apps visited, completed milestones, typed queries/URLs, **verified effective click landmarks**, and **visual dead zones** (clicks that caused near-zero screen delta — explicitly avoided on subsequent turns so the agent never loses track or clicks dead pixels repeatedly).
+9. **SuperNav-Inspired Structured Desktop Spatial Memory (`patches/memory.py`)**: Inspired by [zju3dv/SuperNav](https://github.com/zju3dv/SuperNav)'s spatial memory for long-horizon agents, maintains a compact structured memory across 20–30+ turns: apps visited, completed milestones, typed queries/URLs, **verified effective click landmarks**, and **visual dead zones** (clicks that caused near-zero screen delta — explicitly avoided on subsequent turns so the agent never loses track or clicks dead pixels repeatedly).
+10. **Binary-Search Reverse-Scroll Damper + Hard Scroll-Oscillation Breaker + Sharpened `inspect`**: Clamps oversized `±500..±800` scroll jumps, automatically halves `dy` on direction reversals (binary-search landing instead of overshooting back and forth), hard-blocks scrolling after `>=2` consecutive reversals (forcing `cmd+f` / `cmd+-`), upgrades `inspect` crops to `LANCZOS` + `UnsharpMask`, and adds localized CN/EN `same_app()` equivalence (`Notes ↔ 备忘录`, `Calculator ↔ 计算器`, `System Settings ↔ 系统设置`).
 
 ---
 
@@ -107,7 +110,8 @@ confirmations = true
 max_edge = 1024
 jpeg_quality = 62
 max_tokens = 2400
-max_turns = 12
+max_turns = 30
+max_seconds = 300.0
 gemini_thinking_level = "low"
 ```
 
