@@ -7,6 +7,9 @@
 [![CI](https://github.com/rhinorescuejason-cpu/freefall-jepa/actions/workflows/ci.yml/badge.svg)](https://github.com/rhinorescuejason-cpu/freefall-jepa/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
+📖 **完整 M4 Max 实测对比文章：** [shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks](https://shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks)  
+🔌 **配套多模型 MCP 配置工具（Glama A 级）：** [rhinorescuejason-cpu/freefall-anywhere](https://github.com/rhinorescuejason-cpu/freefall-anywhere)
+
 我们在 **Apple M4 Max（128 GB 统一内存）** 上对原版 Freefall 进行了多轮真实桌面压测，把实际踩出来的每一个坑（覆盖当前浏览器标签页、云端模型 `1.5s stale_target` 疯狂丢点击、切软件盲打发错聊天窗口、未打字偷懒 `done`、中文高危安全盲区、12 轮死循环烧 Token）逐一用确定性代码彻底修掉，并整理了完整可复现的实测对比数据。
 
 ---

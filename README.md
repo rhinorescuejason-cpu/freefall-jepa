@@ -7,6 +7,9 @@
 [![CI](https://github.com/rhinorescuejason-cpu/freefall-jepa/actions/workflows/ci.yml/badge.svg)](https://github.com/rhinorescuejason-cpu/freefall-jepa/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
+📖 **Full M4 Max Benchmark Writeup:** [shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks](https://shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks)  
+🔌 **Companion MCP Setup CLI (Glama A, 12+ Models & 9 Clients):** [rhinorescuejason-cpu/freefall-anywhere](https://github.com/rhinorescuejason-cpu/freefall-anywhere)
+
 We stress-tested upstream Freefall live on an **Apple M4 Max (128 GB)** across **Gemini 3.5 Flash**, **Kimi K2.7 (`kimi-k2.7-code-highspeed`)**, and **local Qwen2.5-VL-7B-Instruct-4bit (MLX)** — hit every real-world failure mode (active browser tab hijacking, `1.5s stale_target` click drops on cloud reasoning models, blind typing into the wrong chat window, premature `done`, and 12-turn token burn) — and engineered deterministic fixes plus a lightweight JEPA attention router.
 
 ---
