@@ -218,3 +218,36 @@ def test_chinese_high_risk_words_trigger_local_decider():
     assert risk_level("确认付款下单") == 4.0
     assert risk_level("帮我发送邮件给客户") == 4.0
     assert risk_level("帮我打开浏览器搜索新闻") == 0.0
+
+
+def test_structured_desktop_memory_tracks_milestones_and_dead_zones():
+    same_jpg = _jpeg((180, 180, 180))
+    changed_jpg = _jpeg((30, 140, 220))
+    f1 = Frame(jpeg=same_jpg, width=200, height=100, t=0.0, seq=1)
+    f2 = Frame(jpeg=same_jpg, width=200, height=100, t=1.0, seq=2)
+    f3 = Frame(jpeg=changed_jpg, width=200, height=100, t=2.0, seq=3)
+    turns = [
+        'open "Google Chrome"\npress cmd+t\ntype "https://github.com"\npress return\n',
+        'click 50 50\n',
+        'click 120 40\ndone "ok"\n',
+    ]
+    brain, _, provider = _make_brain(turns, [f1, f2, f3], dry_run=False)
+    res = asyncio.run(brain.run("打开 Chrome 访问 GitHub"))
+    assert res.status == "done" and res.turns == 3
+    # Turn 2 sees milestones from Turn 1
+    assert "Structured Desktop Memory" in provider.seen_contexts[1]
+    assert 'Opened "Google Chrome"' in provider.seen_contexts[1]
+    assert "Navigated to https://github.com" in provider.seen_contexts[1]
+    # Turn 3 sees (50,50) recorded as verified hit because f2->f3 changed visually
+    assert "Verified effective clicks" in provider.seen_contexts[2]
+
+
+def test_structured_desktop_memory_marks_dead_zone_on_zero_delta():
+    same_jpg = _jpeg((180, 180, 180))
+    f1 = Frame(jpeg=same_jpg, width=200, height=100, t=0.0, seq=1)
+    f2 = Frame(jpeg=same_jpg, width=200, height=100, t=1.0, seq=2)
+    turns = ['click 50 50\n', 'done "done"\n']
+    brain, _, provider = _make_brain(turns, [f1, f2], dry_run=False)
+    asyncio.run(brain.run("click target"))
+    assert "Dead zones" in provider.seen_contexts[1]
+    assert "(50,50)" in provider.seen_contexts[1]

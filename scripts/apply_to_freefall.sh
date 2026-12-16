@@ -12,6 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 PATCH="$REPO_ROOT/patches/freefall-jepa.patch"
 TEST_SRC="$REPO_ROOT/patches/test_local_upgrades.py"
+MEM_SRC="$REPO_ROOT/patches/memory.py"
 
 if [[ ! -f "$TARGET/src/freefall/brain/loop.py" ]]; then
   echo "Error: $TARGET does not look like a walidboulanouar/freefall repository."
@@ -23,6 +24,7 @@ git -C "$TARGET" apply --check "$PATCH"
 
 echo "==> Applying Freefall-JEPA patch ..."
 git -C "$TARGET" apply "$PATCH"
+cp "$MEM_SRC" "$TARGET/src/freefall/brain/memory.py"
 cp "$TEST_SRC" "$TARGET/tests/test_local_upgrades.py"
 
 echo "==> Done! Next steps inside $TARGET:"

@@ -55,9 +55,9 @@ Inspired by [INTACT-JEPA (`zju3dv/INTACT-JEPA`)](https://github.com/zju3dv/INTAC
 
 ---
 
-## What Freefall-JEPA Upgrades (8 Deterministic Fixes)
+## What Freefall-JEPA Upgrades (9 Deterministic Fixes)
 
-Included as a clean, `git apply`-verified patch (`patches/freefall-jepa.patch`) + 10-case regression suite (`patches/test_local_upgrades.py`):
+Included as a clean, `git apply`-verified patch (`patches/freefall-jepa.patch` + `patches/memory.py`) + 13-case regression suite (`patches/test_local_upgrades.py`):
 
 1. **Browser Tab-Safety Guard (`cmd+l → cmd+t`)**: Hard-rewrites bare `press cmd+l` / `ctrl+l` into `press cmd+t` / `ctrl+t` on fresh tasks unless the prompt explicitly targets the current tab (`current page`, `reload`, `当前页`, etc.).
 2. **Cloud-Model Stale Window (`1.5s → 8.0s`) + MAD Pixel Tolerance**: Updates Swift `Safety.swift` / `ClientSession.swift` (`staleMs: 8000`, `radius: 24`) and Python `dispatch.py` (`stale_s=8.0`, mean absolute diff `> 12` instead of exact JPEG byte equality) so cloud reasoning latency (2–6s) stops getting silently dropped as `stale_target`.
@@ -72,6 +72,7 @@ Included as a clean, `git apply`-verified patch (`patches/freefall-jepa.patch`) 
    - Shrinks frames inside Swift `Capture.swift` so coordinates remain **1:1 aligned** (saving ~36% pixels natively).
    - Adds `gemini_thinking_level` in `config.toml`, auto-loads `~/.config/freefall/{gemini,kimi}.env`, auto-detects local HTTP proxy (`FREEFALL_LOCAL_PROXY_PORTS`), fixes Kimi `temperature = 1`, adds Chinese high-risk safety keywords (`删除 / 付款 / 转账 / 发邮件 / 下单`), and logs exact per-turn `in/out` tokens.
 8. **Recoverable Error Replan**: Distinguishes hard security `deny` (still stops immediately) from recoverable client errors (feeds error back to the brain to replan instead of killing the task on turn 1).
+9. **SuperNav-Inspired Structured Desktop Spatial Memory (`patches/memory.py`)**: Inspired by [zju3dv/SuperNav](https://github.com/zju3dv/SuperNav)'s spatial memory for long-horizon agents, maintains a compact structured memory across 20+ turns: apps visited, completed milestones, typed queries/URLs, **verified effective click landmarks**, and **visual dead zones** (clicks that caused near-zero screen delta — explicitly avoided on subsequent turns so the agent never loses track or clicks dead pixels repeatedly).
 
 ---
 
