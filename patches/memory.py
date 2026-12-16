@@ -33,6 +33,8 @@ class DesktopMemory:
     verified_hits: list[SpatialLandmark] = field(default_factory=list)
     dead_zones: list[SpatialLandmark] = field(default_factory=list)
     _pending_clicks: list[SpatialLandmark] = field(default_factory=list)
+    _pending_long_types: list[tuple[str, str]] = field(default_factory=list)
+    _verified_long_types: set[tuple[str, str]] = field(default_factory=set)
     _recent_scroll_dirs: list[str] = field(default_factory=list)
     _recent_scroll_dys: list[int] = field(default_factory=list)
     stall_turns: int = 0
@@ -46,6 +48,8 @@ class DesktopMemory:
         self.verified_hits.clear()
         self.dead_zones.clear()
         self._pending_clicks.clear()
+        self._pending_long_types.clear()
+        self._verified_long_types.clear()
         self._recent_scroll_dirs.clear()
         self._recent_scroll_dys.clear()
         self.stall_turns = 0
@@ -89,6 +93,8 @@ class DesktopMemory:
                 short = txt if len(txt) <= 72 else txt[:69] + "..."
                 if short not in self.typed_entries:
                     self.typed_entries.append(short)
+                if len(txt) >= 18 and not txt.startswith(("http://", "https://", "github.com", "www.")):
+                    self._pending_long_types.append((self.current_app or "screen", txt))
                 if short.startswith(("http://", "https://", "github.com", "www.")):
                     self._add_milestone(f"Navigated to {short}")
                 else:
@@ -100,6 +106,7 @@ class DesktopMemory:
     def observe_turn_delta(self, delta: float | None, *, had_mutation: bool) -> None:
         if not had_mutation or delta is None:
             self._pending_clicks.clear()
+            self._pending_long_types.clear()
             return
         if delta < 0.008:
             self.stall_turns += 1
@@ -115,7 +122,16 @@ class DesktopMemory:
                 self.verified_hits.append(lm)
                 if len(self.verified_hits) > 8:
                     self.verified_hits.pop(0)
+            for item in self._pending_long_types:
+                self._verified_long_types.add(item)
         self._pending_clicks.clear()
+        self._pending_long_types.clear()
+
+    def has_verified_long_type(self, text: str) -> bool:
+        txt = text.strip()
+        if len(txt) < 18:
+            return False
+        return (self.current_app or "screen", txt) in self._verified_long_types
 
     def is_near_dead_zone(self, x: int, y: int, *, radius: int = 18, app: str | None = None) -> bool:
         target_app = app if app is not None else (self.current_app or "screen")

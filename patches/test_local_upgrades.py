@@ -320,3 +320,20 @@ def test_apple_cn_calculator_and_notes_aliases_resolve():
         assert _resolve_macos_app_name("苹果计算器", (root,)) == "Calculator"
         assert _resolve_macos_app_name("苹果备忘录", (root,)) == "Notes"
         assert _resolve_macos_app_name("Apple Calculator", (root,)) == "Calculator"
+
+
+def test_duplicate_verified_long_type_is_blocked_in_same_app():
+    f1 = Frame(jpeg=_jpeg((240, 240, 240)), width=200, height=120, t=0.0, seq=1)
+    f2 = Frame(jpeg=_jpeg((180, 180, 180)), width=200, height=120, t=1.0, seq=2)
+    f3 = Frame(jpeg=_jpeg((120, 120, 120)), width=200, height=120, t=2.0, seq=3)
+    line = "2) ShortsCutAI (8->10 eps): $76->$95/mo"
+    turns = [
+        'open "Notes"\n',
+        f'type "{line}"\npress return\n',
+        f'type "{line}"\ndone "ok"\n',
+    ]
+    brain, sink, _ = _make_brain(turns, [f1, f2, f3], dry_run=False)
+    res = asyncio.run(brain.run("write note"))
+    assert res.status == "done"
+    assert sink.executed.count(f'type "{line}"') == 1
+    assert any("blocked: duplicate typed line" in c for c in brain.confirmed)
