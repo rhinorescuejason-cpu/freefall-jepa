@@ -1,4 +1,4 @@
-"""Offline deterministic CI tests for Freefall Turbo JEPA router & patch integrity."""
+"""Offline deterministic CI tests for Freefall-JEPA JEPA router & patch integrity."""
 from __future__ import annotations
 
 import json
@@ -26,7 +26,7 @@ def test_jepa_router_150_frame_stress_benchmark():
 
 
 def test_patch_and_benchmark_artifacts_exist_and_are_valid():
-    patch_path = ROOT / "patches" / "freefall-turbo.patch"
+    patch_path = ROOT / "patches" / "freefall-jepa.patch"
     assert patch_path.is_file()
     patch_text = patch_path.read_text(encoding="utf-8")
     assert "src/freefall/brain/loop.py" in patch_text

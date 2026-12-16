@@ -1,10 +1,10 @@
-# Freefall Turbo
+# Freefall-JEPA
 
 **Battle-tested reliability upgrades, Goal-Conditioned JEPA Vision Router, and real-world macOS benchmarks for [Freefall](https://github.com/walidboulanouar/freefall) desktop agents.**
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-[![CI](https://github.com/rhinorescuejason-cpu/freefall-turbo/actions/workflows/ci.yml/badge.svg)](https://github.com/rhinorescuejason-cpu/freefall-turbo/actions/workflows/ci.yml)
+[![CI](https://github.com/rhinorescuejason-cpu/freefall-jepa/actions/workflows/ci.yml/badge.svg)](https://github.com/rhinorescuejason-cpu/freefall-jepa/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 We stress-tested upstream Freefall live on an **Apple M4 Max (128 GB)** across **Gemini 3.5 Flash**, **Kimi K2.7 (`kimi-k2.7-code-highspeed`)**, and **local Qwen2.5-VL-7B-Instruct-4bit (MLX)** — hit every real-world failure mode (active browser tab hijacking, `1.5s stale_target` click drops on cloud reasoning models, blind typing into the wrong chat window, premature `done`, and 12-turn token burn) — and engineered deterministic fixes plus a lightweight JEPA attention router.
@@ -22,10 +22,10 @@ Task B: *"Open desktop messaging app, switch to a named chat window, and type & 
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Upstream Freefall + Kimi K2.7** *(before)* | `1280×720` | `2.5–8.2s` | Dropped (`via=none`) | **0% (Failed)** | 100% baseline (wasted) | `temperature` HTTP 400 + `1.5s stale_target` rejected almost every cloud click |
 | **Local Qwen2.5-VL-7B-4bit** *(LM Studio MLX)* | `1280×720` | **`0.63s` warm** | Repetitive loop | **0% (Failed)** | \$0 API (`5.27 GiB` RAM) | Fast locally, but 7B VLM hijacked active tab (`cmd+l`) and looped on URL typing |
-| **Freefall Turbo + Kimi K2.7** | `1024×576` | `0.67–1.83s` | **12/12 `ok`** (`0 stale`) | Partial | **~36% fewer pixels/frame** | Smart URL planning, 0 tab hijack, 0 stale drops; pixel click drifted to Dock (`y=558`) |
-| **Freefall Turbo + Gemini 3.5 Flash (`minimal`)** | `1024×576` | `1.8–2.5s` | **26/26 `ok`** (`0 stale`) | **0% (Hit 12-turn cap)** | 12 turns burned | Accurate clicks, but zero-thinking lost track mid-task and restarted from Google |
-| **Freefall Turbo + Gemini 3.5 Flash (`low`)** | `1024×576` | `2.2–4.2s` | **11/11 `ok`** (Task A) | **100% Done (3 turns, `18.57s`)** | **~65%–75% fewer tokens** vs 12-turn baseline | Opened fresh tab, jumped straight to GitHub stars search, clicked #1 repo (`build-your-own-x`) |
-| **Freefall Turbo + Gemini 3.5 Flash (`low`)** | `1024×576` | `2.1–4.9s` | **6/6 `ok`** (Task B) | **100% Done (4 turns)** | **`8,630` in / `67` out** *(exact, ~\$0.002/run)* | Screen barrier verified exact chat window before typing; **0 wrong-window sends** |
+| **Freefall-JEPA + Kimi K2.7** | `1024×576` | `0.67–1.83s` | **12/12 `ok`** (`0 stale`) | Partial | **~36% fewer pixels/frame** | Smart URL planning, 0 tab hijack, 0 stale drops; pixel click drifted to Dock (`y=558`) |
+| **Freefall-JEPA + Gemini 3.5 Flash (`minimal`)** | `1024×576` | `1.8–2.5s` | **26/26 `ok`** (`0 stale`) | **0% (Hit 12-turn cap)** | 12 turns burned | Accurate clicks, but zero-thinking lost track mid-task and restarted from Google |
+| **Freefall-JEPA + Gemini 3.5 Flash (`low`)** | `1024×576` | `2.2–4.2s` | **11/11 `ok`** (Task A) | **100% Done (3 turns, `18.57s`)** | **~65%–75% fewer tokens** vs 12-turn baseline | Opened fresh tab, jumped straight to GitHub stars search, clicked #1 repo (`build-your-own-x`) |
+| **Freefall-JEPA + Gemini 3.5 Flash (`low`)** | `1024×576` | `2.1–4.9s` | **6/6 `ok`** (Task B) | **100% Done (4 turns)** | **`8,630` in / `67` out** *(exact, ~\$0.002/run)* | Screen barrier verified exact chat window before typing; **0 wrong-window sends** |
 
 > Full raw logs and breakdown: [`benchmarks/MODEL_BENCHMARKS.md`](benchmarks/MODEL_BENCHMARKS.md).
 
@@ -52,9 +52,9 @@ Inspired by [INTACT-JEPA](https://arxiv.org/abs/2502.00000)-style goal-condition
 
 ---
 
-## What Freefall Turbo Upgrades (8 Deterministic Fixes)
+## What Freefall-JEPA Upgrades (8 Deterministic Fixes)
 
-Included as a clean, `git apply`-verified patch (`patches/freefall-turbo.patch`) + 10-case regression suite (`patches/test_local_upgrades.py`):
+Included as a clean, `git apply`-verified patch (`patches/freefall-jepa.patch`) + 10-case regression suite (`patches/test_local_upgrades.py`):
 
 1. **Browser Tab-Safety Guard (`cmd+l → cmd+t`)**: Hard-rewrites bare `press cmd+l` / `ctrl+l` into `press cmd+t` / `ctrl+t` on fresh tasks unless the prompt explicitly targets the current tab (`current page`, `reload`, `当前页`, etc.).
 2. **Cloud-Model Stale Window (`1.5s → 8.0s`) + MAD Pixel Tolerance**: Updates Swift `Safety.swift` / `ClientSession.swift` (`staleMs: 8000`, `radius: 24`) and Python `dispatch.py` (`stale_s=8.0`, mean absolute diff `> 12` instead of exact JPEG byte equality) so cloud reasoning latency (2–6s) stops getting silently dropped as `stale_target`.
@@ -78,9 +78,9 @@ Included as a clean, `git apply`-verified patch (`patches/freefall-turbo.patch`)
 
 ```bash
 git clone https://github.com/walidboulanouar/freefall.git
-git clone https://github.com/rhinorescuejason-cpu/freefall-turbo.git
+git clone https://github.com/rhinorescuejason-cpu/freefall-jepa.git
 
-./freefall-turbo/scripts/apply_to_freefall.sh ./freefall
+./freefall-jepa/scripts/apply_to_freefall.sh ./freefall
 
 cd freefall
 make app        # or: make app-stable (uses local cert so rebuilds keep macOS permissions)

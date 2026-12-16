@@ -1,10 +1,10 @@
-# Freefall Turbo（Freefall 深度强化升级版 + JEPA 目标视觉路由器）
+# Freefall-JEPA（Freefall 深度强化升级版 + JEPA 目标视觉路由器）
 
 **针对开源桌面 Agent [Freefall](https://github.com/walidboulanouar/freefall) 的实战可靠性升级包、JEPA 目标导向视觉省 Token 路由器，以及 Apple M4 Max 真实跨模型对比实测数据（Gemini 3.5 Flash / Kimi K2.7 / 本地 Qwen2.5-VL-7B）。**
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-[![CI](https://github.com/rhinorescuejason-cpu/freefall-turbo/actions/workflows/ci.yml/badge.svg)](https://github.com/rhinorescuejason-cpu/freefall-turbo/actions/workflows/ci.yml)
+[![CI](https://github.com/rhinorescuejason-cpu/freefall-jepa/actions/workflows/ci.yml/badge.svg)](https://github.com/rhinorescuejason-cpu/freefall-jepa/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 我们在 **Apple M4 Max（128 GB 统一内存）** 上对原版 Freefall 进行了多轮真实桌面压测，把实际踩出来的每一个坑（覆盖当前浏览器标签页、云端模型 `1.5s stale_target` 疯狂丢点击、切软件盲打发错聊天窗口、未打字偷懒 `done`、中文高危安全盲区、12 轮死循环烧 Token）逐一用确定性代码彻底修掉，并整理了完整可复现的实测对比数据。
@@ -22,10 +22,10 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **原版 Freefall + Kimi K2.7** *(升级前)* | `1280×720` | `2.5–8.2s` | 大量失败 (`via=none`) | **0%（失败）** | 100% 基准（白烧） | `temperature` HTTP 400 + 原版 `1.5s stale_target` 把云端点击全杀掉 |
 | **本地 Qwen2.5-VL-7B-4bit** *(LM Studio MLX)* | `1280×720` | **`0.63s` 热启动** | 陷入重复循环 | **0%（失败）** | \$0 API（占 `5.27 GiB` 内存） | 本地极快，但 7B 小模型直接用 `cmd+l` 覆盖用户当前页并在地址栏死循环 |
-| **Freefall Turbo + Kimi K2.7** | `1024×576` | `0.67–1.83s` | **12/12 `ok`**（0 误杀） | 部分完成 | **单帧像素直降 36%** | 规划聪明（直拼 GitHub 榜单 URL），0 覆盖原页；但网页像素点击偏到 Dock（`y=558`） |
-| **Freefall Turbo + Gemini 3.5 Flash (`minimal`)** | `1024×576` | `1.8–2.5s` | **26/26 `ok`**（0 误杀） | **0%（跑满 12 轮）** | 跑满 12 轮 | 点击准很多，但零思考模式中途迷路重开标签页，耗光 12 轮 |
-| **Freefall Turbo + Gemini 3.5 Flash (`low` 轻思考)** | `1024×576` | `2.2–4.2s` | **11/11 `ok`**（任务 A） | **100% 完成（3 轮 / `18.57s`）** | **总 Token 节省约 65%–75%**（对比 12 轮） | 新开标签页直达 GitHub 榜单，第 3 轮精准点进第一名 `build-your-own-x` |
-| **Freefall Turbo + Gemini 3.5 Flash (`low` 轻思考)** | `1024×576` | `2.1–4.9s` | **6/6 `ok`**（任务 B） | **100% 完成（4 轮）** | **精确 `8,630` 输入 / `67` 输出** *(约 \$0.002/次)* | 屏幕硬屏障强制确认窗口正确后再打字发送，**0 错发** |
+| **Freefall-JEPA + Kimi K2.7** | `1024×576` | `0.67–1.83s` | **12/12 `ok`**（0 误杀） | 部分完成 | **单帧像素直降 36%** | 规划聪明（直拼 GitHub 榜单 URL），0 覆盖原页；但网页像素点击偏到 Dock（`y=558`） |
+| **Freefall-JEPA + Gemini 3.5 Flash (`minimal`)** | `1024×576` | `1.8–2.5s` | **26/26 `ok`**（0 误杀） | **0%（跑满 12 轮）** | 跑满 12 轮 | 点击准很多，但零思考模式中途迷路重开标签页，耗光 12 轮 |
+| **Freefall-JEPA + Gemini 3.5 Flash (`low` 轻思考)** | `1024×576` | `2.2–4.2s` | **11/11 `ok`**（任务 A） | **100% 完成（3 轮 / `18.57s`）** | **总 Token 节省约 65%–75%**（对比 12 轮） | 新开标签页直达 GitHub 榜单，第 3 轮精准点进第一名 `build-your-own-x` |
+| **Freefall-JEPA + Gemini 3.5 Flash (`low` 轻思考)** | `1024×576` | `2.1–4.9s` | **6/6 `ok`**（任务 B） | **100% 完成（4 轮）** | **精确 `8,630` 输入 / `67` 输出** *(约 \$0.002/次)* | 屏幕硬屏障强制确认窗口正确后再打字发送，**0 错发** |
 
 > 完整日志分析与单轮明细见：[`benchmarks/MODEL_BENCHMARKS.md`](benchmarks/MODEL_BENCHMARKS.md)。
 
@@ -54,7 +54,7 @@
 
 ## 本项目包含的 8 项确定性升级（一键打补丁）
 
-全部打包在经过 `git apply --check` 验证的补丁 [`patches/freefall-turbo.patch`](patches/freefall-turbo.patch) 和 10 项单元测试 [`patches/test_local_upgrades.py`](patches/test_local_upgrades.py) 中：
+全部打包在经过 `git apply --check` 验证的补丁 [`patches/freefall-jepa.patch`](patches/freefall-jepa.patch) 和 10 项单元测试 [`patches/test_local_upgrades.py`](patches/test_local_upgrades.py) 中：
 
 1. **浏览器新标签页硬保护（`cmd+l → cmd+t`）**：只要指令没明确要求操作当前页，底层自动把 `cmd+l` 升级为 `cmd+t`，绝不覆写你正在看的网页。
 2. **云端模型 8 秒防误杀窗口 + MAD 像素容差**：Swift 客户端（`Safety.swift`、`ClientSession.swift`）和 Python 服务端（`dispatch.py`）窗口从 `1.5s` 提到 `8.0s`，检测半径缩至 `24px`，并用平均绝对像素差替代 JPEG 逐字节相等，彻底解决 Kimi / Gemini 点击被 `stale_target` 丢弃的问题。
@@ -76,9 +76,9 @@
 
 ```bash
 git clone https://github.com/walidboulanouar/freefall.git
-git clone https://github.com/rhinorescuejason-cpu/freefall-turbo.git
+git clone https://github.com/rhinorescuejason-cpu/freefall-jepa.git
 
-./freefall-turbo/scripts/apply_to_freefall.sh ./freefall
+./freefall-jepa/scripts/apply_to_freefall.sh ./freefall
 
 cd freefall
 make app        # 推荐用 make app-stable（本地证书签名，以后重编译不掉 macOS 权限）

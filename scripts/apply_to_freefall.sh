@@ -3,14 +3,14 @@ set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
   echo "Usage: $0 /path/to/freefall"
-  echo "Applies Freefall Turbo reliability & token-saving upgrades to an upstream walidboulanouar/freefall clone."
+  echo "Applies Freefall-JEPA reliability & token-saving upgrades to an upstream walidboulanouar/freefall clone."
   exit 1
 fi
 
 TARGET="$(cd "$1" && pwd)"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-PATCH="$REPO_ROOT/patches/freefall-turbo.patch"
+PATCH="$REPO_ROOT/patches/freefall-jepa.patch"
 TEST_SRC="$REPO_ROOT/patches/test_local_upgrades.py"
 
 if [[ ! -f "$TARGET/src/freefall/brain/loop.py" ]]; then
@@ -21,7 +21,7 @@ fi
 echo "==> Checking patch compatibility on $TARGET ..."
 git -C "$TARGET" apply --check "$PATCH"
 
-echo "==> Applying Freefall Turbo patch ..."
+echo "==> Applying Freefall-JEPA patch ..."
 git -C "$TARGET" apply "$PATCH"
 cp "$TEST_SRC" "$TARGET/tests/test_local_upgrades.py"
 

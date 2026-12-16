@@ -16,16 +16,16 @@ All numbers below were measured directly on an **Apple M4 Max (128 GB unified me
 - **Behavior**: Fast responses, but immediately pressed `cmd+l` on the user's active browser tab (overwriting existing work) and entered a repetitive `type` loop without reaching the target repository.
 - **Takeaway**: 7B quantized VLMs are great for fast local routing/classification, but unreliable for multi-step desktop grounding without stronger planning.
 
-### Test 3: Freefall Turbo + Kimi K2.7 (`1024×576`, 8s stale window, tab-safety)
+### Test 3: Freefall-JEPA + Kimi K2.7 (`1024×576`, 8s stale window, tab-safety)
 - **Execution**: `12 / 12` steps succeeded (`ok: True`, `0` `stale_target`, `0.67–1.83s` think latency).
 - **What worked**: Automatically pressed `cmd+t` (preserved active tab), typed `github.com/search?q=stars%3A%3E0&type=repositories&s=stars&o=desc` directly.
 - **What failed**: When trying to click a search result link on the `1024×576` frame, Kimi reversed scroll direction (`DY = -300`) and hallucinated `click 180 558` — 18px from the bottom edge, hitting Apple Maps on the macOS Dock.
 
-### Test 4: Freefall Turbo + Gemini 3.5 Flash (`thinkingLevel: "minimal"`)
+### Test 4: Freefall-JEPA + Gemini 3.5 Flash (`thinkingLevel: "minimal"`)
 - **Execution**: `26 / 26` steps succeeded (`ok: True`, `0` `stale_target`, `0` Dock misclicks, `1.8–2.5s/turn`).
 - **What failed**: Zero-thinking (`minimal`) detoured via `google.com`, emitted a typo line (`press me return`), lost track after clicking into results, restarted from a new tab at turn 10, and exhausted `max_turns = 12`.
 
-### Test 5: Freefall Turbo + Gemini 3.5 Flash (`thinkingLevel: "low"` + all 8 upgrades)
+### Test 5: Freefall-JEPA + Gemini 3.5 Flash (`thinkingLevel: "low"` + all 8 upgrades)
 - **Task A (Browser: GitHub most-starred repo)**:
   - **Turns**: **3 turns** (`11 / 11` steps `ok: True`, `18.57s` total wall clock).
   - **Trajectory**:
