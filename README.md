@@ -1,6 +1,6 @@
 # Freefall-JEPA
 
-**Battle-tested reliability upgrades, Goal-Conditioned JEPA Vision Router, and real-world macOS benchmarks for [Freefall](https://github.com/walidboulanouar/freefall) desktop agents.**
+**Goal-Conditioned Backward Planning + Dual-Channel JEPA Desktop Harness, 4-Tier Compute Waterfall, Closed-Loop MPC Re-Planner, Tier-0 Local Fuzzy File Finder, Auto-Distilled Procedural Memory, and Silent `Option+F` Command Bar for [Freefall](https://github.com/walidboulanouar/freefall) macOS agents.**
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -10,13 +10,24 @@
 📖 **Full M4 Max Benchmark Writeup:** [shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks](https://shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks)  
 🔌 **Companion MCP Setup CLI (Glama A, 12+ Models & 9 Clients):** [rhinorescuejason-cpu/freefall-anywhere](https://github.com/rhinorescuejason-cpu/freefall-anywhere)
 
-We stress-tested upstream Freefall live on an **Apple M4 Max (128 GB)** across **Gemini 3.5 Flash**, **Kimi K2.7 (`kimi-k2.7-code-highspeed`)**, and **local Qwen2.5-VL-7B-Instruct-4bit (MLX)** — hit every real-world failure mode (active browser tab hijacking, `1.5s stale_target` click drops on cloud reasoning models, blind typing into the wrong chat window, premature `done`, and 12-turn token burn) — and engineered deterministic fixes plus a lightweight JEPA attention router.
+We stress-tested upstream Freefall live on an **Apple M4 Max (128 GB)** across **Gemini 3.5 Flash / Flash-Lite**, **Kimi K2.7**, and **local Qwen2.5-VL-7B-4bit (MLX)** — and built a **zero-training, model-agnostic Goal-JEPA Harness (`v0.9.0`)** that turns expensive trial-and-error GUI loops into **$0.01 optimal-path runners** with **67 ms / $0-visual-token local fuzzy file search** and **self-learning app memory**.
 
 ---
 
-## Real-World Benchmark Summary
+## Real-World Benchmark Summary (Apple M4 Max, `1920×1080`)
 
-### 1. Live macOS Desktop Tests (Apple M4 Max, `1920x1080` display)
+### 0. Goal-JEPA Harness `v0.9.0` Evolution (Same 3-App Task & 8-Milestone Marathon)
+
+| Milestone / Live Test (Apple M4 Max) | Visual Turns | Actions | Wall Clock | Tokens (`in / out`) | Cost (Official Gemini 3.5 Rates) | Key Breakthrough |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Same 3-App Task — No Harness (`v0.2.1`)** | 12 turns | 60/60 `ok` | `48.73 s` | `39,030 / 610` | **$0.05 exact** *(live AI Studio: `$4.07→$4.02`)* | Baseline with deterministic desktop guards |
+| **Same 3-App Task — Harness Alpha (`3.5-flash`)** | 7 turns | 37/37 `ok` | `35.92 s` | `25,085 / 920` | **~$0.033** `(-34%)` | Turn-0 backward goal compiler + `JEPA-SETTLE` (0 VLM wait turns) |
+| **Same 3-App Task — Goal-JEPA `v0.3–v0.9` (4-Tier)** | **4 turns** | **30/30 `ok`** | **`28.61 s`** | **`15,228 / 865`** | **`$0.0108`** **`(-78.4% cost, -61% tokens)`** | Backward plan + Experience Playbook + Tier-1 `flash-lite` + `CALC-KEYS` hardware keycodes |
+| **8-Milestone Marathon (5 live GitHub repos + Web Calc `8→12` + Calculator sum `1755` + CN Notes)** | **10 turns** | **100% `ok`** | **~68 s** | `39,027 / 1,294` | **$0.045 list / ~$0.01–0.015 cached** | Zero wasted steps, 100% live GitHub API verified (`316+312+104+58+965 = 1755`), 30-note long-horizon memory |
+| **Tier-0 Local Fuzzy File Finder (`Option+F`, 30-item Picker Window)** | **0 visual turns** | **1 local op** | **`50–67 ms` warm** | `479–940 / 35–48` *(text gate only)* | **`$0.0002–$0.0004`** *(0 screenshots)* | Bilingual fuzzy walk + macOS Spotlight merge → date-tagged Finder symlink picker (`01_YYYY-MM-DD_...`) |
+| **Online Self-Learning + Oral `TEACH` (`v0.8–v0.9`)** | **0 turns (`TEACH`)** / **2–5 turns (App)** | Verified | Instant | `~500 text tokens` | **`~$0.0001` (`TEACH`) / `$0.009–$0.03`** | Auto-distills state-conditioned `WHEN → DO; ONCE → STOP` app workflows into `experience.json` |
+
+### 1. Earlier Cross-Model Desktop Baselines (Apple M4 Max, `1920x1080` display)
 
 Task A: *"Open Google Chrome, find the most-starred repository on GitHub, and click into it."*  
 Task B: *"Open desktop messaging app, switch to a named chat window, and type & send a greeting."*
@@ -24,16 +35,14 @@ Task B: *"Open desktop messaging app, switch to a named chat window, and type & 
 | Setup / Model | Capture Size | Latency / Turn | Commands Executed | Task Completion | Measured Token / Cost Impact | Real-World Failure / Result |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Upstream Freefall + Kimi K2.7** *(before)* | `1280×720` | `2.5–8.2s` | Dropped (`via=none`) | **0% (Failed)** | 100% baseline (wasted) | `temperature` HTTP 400 + `1.5s stale_target` rejected almost every cloud click |
-| **Local Qwen2.5-VL-7B-4bit** *(LM Studio MLX)* | `1280×720` | **`0.63s` warm** | Repetitive loop | **0% (Failed)** | \$0 API (`5.27 GiB` RAM) | Fast locally, but 7B VLM hijacked active tab (`cmd+l`) and looped on URL typing |
+| **Local Qwen2.5-VL-7B-4bit** *(LM Studio MLX)* | `1280×720` | **`0.63s` warm** | Repetitive loop | **0% (Failed)** | $0 API (`5.27 GiB` RAM) | Fast locally, but 7B VLM hijacked active tab (`cmd+l`) and looped on URL typing |
 | **Freefall-JEPA + Kimi K2.7** | `1024×576` | `0.67–1.83s` | **12/12 `ok`** (`0 stale`) | Partial | **~36% fewer pixels/frame** | Smart URL planning, 0 tab hijack, 0 stale drops; pixel click drifted to Dock (`y=558`) |
 | **Freefall-JEPA + Gemini 3.5 Flash (`minimal`)** | `1024×576` | `1.8–2.5s` | **26/26 `ok`** (`0 stale`) | **0% (Hit 12-turn cap)** | 12 turns burned | Accurate clicks, but zero-thinking lost track mid-task and restarted from Google |
 | **Freefall-JEPA + Gemini 3.5 Flash (`low`)** | `1024×576` | `2.2–4.2s` | **11/11 `ok`** (Task A) | **100% Done (3 turns, `18.57s`)** | **~65%–75% fewer tokens** vs 12-turn baseline | Opened fresh tab, jumped straight to GitHub stars search, clicked #1 repo (`build-your-own-x`) |
-| **Freefall-JEPA + Gemini 3.5 Flash (`low`)** | `1024×576` | `2.1–4.9s` | **6/6 `ok`** (Task B) | **100% Done (4 turns)** | **`8,630` in / `67` out** *(~\$0.014/run @ \$1.50/1M in)* | Screen barrier verified exact chat window before typing; **0 wrong-window sends** |
-| **Freefall-JEPA v0.2 + Spatial Memory + Scroll Breaker** | `1024×576` | `1.6–4.4s` | **40/40 `ok`** *(Boss 3: 3-App Relay)* | **100% Done (9 turns, `35.33s`)** | **`26,722` in / `492` out** *(~\$0.045/run)* | 2 fresh GitHub tabs (`316` & `299` stars, API-verified) → macOS Calculator (`615`, `17`) → Apple Notes card |
-| **Freefall-JEPA v0.2.1 (Live Billing-Verified 3-App Demo)** | `1024×576` | `1.6–4.6s` | **60/60 `ok`** *(GitHub + Web Calc + Calc + Notes)* | **100% Done (12 turns, `48.73s`)** | **`39,030` in / `610` out** (**\$0.05 exact live Google AI Studio billing: `\$4.07 → \$4.02`**) | Post-open focus settle + `cmd+a+backspace` replacement + zero duplicate lines; real billing receipt verified |
-| **Freefall-JEPA v0.2 (Interactive Web Calc + Deep Recon)** | `1024×576` | `1.6–6.2s` | **36/36 `ok`** *(Boss 1)* / **61/61 `ok`** *(Boss 2)* | **100% Done (`11t / 49.1s` & `15t / 47.5s`)** | **~\$0.05–\$0.07 / run** | Eliminated 20-turn scroll sawtooth via reverse-scroll damping + hard oscillation breaker |
+| **Freefall-JEPA + Gemini 3.5 Flash (`low`)** | `1024×576` | `2.1–4.9s` | **6/6 `ok`** (Task B) | **100% Done (4 turns)** | **`8,630` in / `67` out** *(~$0.014/run @ $1.50/1M in)* | Screen barrier verified exact chat window before typing; **0 wrong-window sends** |
+| **Freefall-JEPA v0.2 + Spatial Memory + Scroll Breaker** | `1024×576` | `1.6–4.4s` | **40/40 `ok`** *(Boss 3: 3-App Relay)* | **100% Done (9 turns, `35.33s`)** | **`26,722` in / `492` out** *(~$0.045/run)* | 2 fresh GitHub tabs (`316` & `299` stars, API-verified) → macOS Calculator (`615`, `17`) → Apple Notes card |
 
-> Pricing calibrated to official Gemini 3.5 Flash paid rates (`\$1.50 / 1M input`, `\$9.00 / 1M output` incl. thinking tokens) and verified directly against Google AI Studio live billing (`\$4.07 → \$4.02 = \$0.05`). Full raw logs: [`benchmarks/MODEL_BENCHMARKS.md`](benchmarks/MODEL_BENCHMARKS.md).
+> Pricing calibrated to official Gemini 3.5 Flash (`$1.50 / 1M` in, `$9.00 / 1M` out) & Gemini 3.5 Flash-Lite (`$0.30 / 1M` in, `$2.50 / 1M` out) paid rates and cross-checked against live Google AI Studio billing (`$4.07 → $4.02 = $0.05`). Full raw logs: [`benchmarks/MODEL_BENCHMARKS.md`](benchmarks/MODEL_BENCHMARKS.md).
 
 ---
 
@@ -58,25 +67,32 @@ Inspired by [INTACT-JEPA (`zju3dv/INTACT-JEPA`)](https://github.com/zju3dv/INTAC
 
 ---
 
-## What Freefall-JEPA Upgrades (10 Deterministic Fixes)
+## What Freefall-JEPA `v0.9.0` Upgrades (Full Goal-JEPA Harness + 55-Test Suite)
 
-Included as a clean, `git apply`-verified patch (`patches/freefall-jepa.patch` + `patches/memory.py`) + 18-case regression suite (`patches/test_local_upgrades.py`):
+Included as a clean `git apply`-verified patch (`patches/freefall-jepa.patch`) + 5 drop-in brain modules (`harness.py`, `blackboard.py`, `experience.py`, `file_finder.py`, `memory.py`) + 55-case regression suite (`patches/test_local_upgrades.py`):
 
-1. **Browser Tab-Safety Guard (`cmd+l → cmd+t`)**: Hard-rewrites bare `press cmd+l` / `ctrl+l` into `press cmd+t` / `ctrl+t` on fresh tasks unless the prompt explicitly targets the current tab (`current page`, `reload`, `当前页`, etc.).
-2. **Cloud-Model Stale Window (`1.5s → 8.0s`) + MAD Pixel Tolerance**: Updates Swift `Safety.swift` / `ClientSession.swift` (`staleMs: 8000`, `radius: 24`) and Python `dispatch.py` (`stale_s=8.0`, mean absolute diff `> 12` instead of exact JPEG byte equality) so cloud reasoning latency (2–6s) stops getting silently dropped as `stale_target`.
-3. **Hard Screen-Change Barriers (`open` & Multi-Click)**:
-   - After opening any non-browser app (WeChat, Slack, DingTalk, etc.), hard-stops the turn before any `click` / `type` / `press` / `done` so the agent MUST observe the opened app first.
-   - Blocks a second `click` in the same turn so sidebar-click + input-click + send can never blindly fire into the wrong chat.
-   - Preserves fast 1-turn keyboard navigation (`open Chrome → cmd+t → type URL → return`) for browsers.
-4. **Premature-`done` Guard**: Blocks hallucinated `done` if the user asked to type/send text and zero `type` commands have executed yet (while allowing passive reading tasks like *"check messages sent to me"*).
-5. **Duplicate Loop Breaker & 2ms Visual Zero-Change Watchdog**: Blocks the 3rd identical consecutive mutating command (allowing `scroll` / arrow keys) and injects causal feedback when a mutating turn causes near-zero screen delta (`< 0.008`).
-6. **4-Tier Fuzzy macOS App Name Resolver**: Resolves CN/EN aliases (`微信 → WeChat`, `谷歌浏览器 → Google Chrome`, `钉钉 → DingTalk`, `飞书 → Lark`), spacing/case mismatches (`SlackApp → Slack App`), substrings (`Edge → Microsoft Edge`), and minor typos via `difflib`.
-7. **Native `1024px` Capture (`jpegQuality 0.62`) + `gemini_thinking_level = "low"` + Standalone Auto-Env/Proxy**:
-   - Shrinks frames inside Swift `Capture.swift` so coordinates remain **1:1 aligned** (saving ~36% pixels natively).
-   - Adds `gemini_thinking_level` in `config.toml`, auto-loads `~/.config/freefall/{gemini,kimi}.env`, auto-detects local HTTP proxy (`FREEFALL_LOCAL_PROXY_PORTS`), fixes Kimi `temperature = 1`, adds Chinese high-risk safety keywords (`删除 / 付款 / 转账 / 发邮件 / 下单`), and logs exact per-turn `in/out` tokens.
-8. **Recoverable Error Replan**: Distinguishes hard security `deny` (still stops immediately) from recoverable client errors (feeds error back to the brain to replan instead of killing the task on turn 1).
-9. **SuperNav-Inspired Structured Desktop Spatial Memory (`patches/memory.py`)**: Inspired by [zju3dv/SuperNav](https://github.com/zju3dv/SuperNav)'s spatial memory for long-horizon agents, maintains a compact structured memory across 20–30+ turns: apps visited, completed milestones, typed queries/URLs, **verified effective click landmarks**, and **visual dead zones** (clicks that caused near-zero screen delta — explicitly avoided on subsequent turns so the agent never loses track or clicks dead pixels repeatedly).
-10. **Binary-Search Reverse-Scroll Damper + Hard Scroll-Oscillation Breaker + Sharpened `inspect`**: Clamps oversized `±500..±800` scroll jumps, automatically halves `dy` on direction reversals (binary-search landing instead of overshooting back and forth), hard-blocks scrolling after `>=2` consecutive reversals (forcing `cmd+f` / `cmd+-`), upgrades `inspect` crops to `LANCZOS` + `UnsharpMask`, and adds localized CN/EN `same_app()` equivalence (`Notes ↔ 备忘录`, `Calculator ↔ 计算器`, `System Settings ↔ 系统设置`).
+### New in `v0.9.0` — Universal Goal-JEPA Desktop Control Layer
+- **Goal-Conditioned Backward Planning + 4-Tier Compute Waterfall (`patches/harness.py`)**:
+  - **Turn-0 Backward Compiler (0 image tokens)**: Compiles optimal shortest-path milestones (up to 20 milestones / 100 turns + `$0.50` USD safety cap) from the terminal end-state with explicit risk checkpoints and strictly whitelisted safe browser bootstrap navigation.
+  - **4-Tier Waterfall**: **Tier 0** (local CPU `$0`: fuzzy file finder, `JEPA-SETTLE` visual settle wait, `CALC-KEYS` macOS hardware keycode expansion, deterministic guards) → **Tier 1** (`gemini-3.5-flash-lite` `$0.30/1M`) for routine page reads / calculator / Notes → **Tier 2** (`gemini-3.5-flash [low]`) for dynamic web interaction → **Tier 3** (`gemini-3.5-flash [high]`) strictly for planning, obstacle re-planning, and stuck recovery.
+- **Dual-Channel Conversational Noise Gate + `SessionBlackboard` + Online `TEACH` (`patches/blackboard.py`)**:
+  - Filters ambient chatter with 0 screenshots and 0 desktop actions; extracts clean tasks buried inside casual speech; resolves cross-turn references (*"add those two numbers"*) from compact O(1) verified facts persisted across turns (30-min sliding TTL).
+  - Say *"Remember: in App X, when Y happens do Z"* to save a reusable state-conditioned rule at `$0.0001` (0 visual turns).
+- **Closed-Loop Multi-Stage MPC Re-Planner + Strategy Tabu Memory (`patches/harness.py`, `loop.py`)**:
+  - On obstacles (unexpected popups, `URL-LOOP-BREAKER` redirect loops, visual stalls, or scroll/loop breakers), cancels the obsolete plan, rewrites the top-level task cleanly, blacklists failed strategies from earlier stages so the next stage pivots to a genuinely different UI path (e.g., Search bar + Filters), and safely pauses (`ask_user` + Blackboard checkpoint) on CAPTCHAs / login walls / 2FA.
+- **Tier-0 Local Fuzzy File Finder + Interactive 30-Item Finder Picker (`patches/file_finder.py`)**:
+  - Merges Desktop/Downloads/Documents walk + macOS Spotlight (`mdfind`) in **50–67 ms at $0 visual tokens**, opening either the exact folder, highlighting a single file (`open -R`), or popping a clean date-tagged Finder symlink picker window (`~/Library/Caches/Freefall/搜索结果/01_YYYY-MM-DD_...`) for Spacebar QuickLook preview & double-click without ever touching original files.
+- **State-Conditioned Auto-Distilled Procedural Memory (`patches/experience.py`, `memory.py`)**:
+  - After any unfamiliar third-party app succeeds, distills sanitized verified clicks & shortcuts (zero private user text) into `WHEN <state> -> DO <action>; ONCE <target state> -> STOP` rules in `~/.config/freefall/experience.json` so Run #2 skips trial-and-error.
+- **Silent Office `Option+F` Centered Floating Command Bar + Sleep/Wake Recovery (`app/Sources/FreefallApp/`)**:
+  - Press **`Option+F`** from any app to summon a Spotlight-style 580px centered floating text bar (auto-focused, hidden from screen capture, auto-dismisses on submit/Esc); fixed long-task popover height overflow (`ScrollView` maxHeight 200px); added macOS sleep/wake/unlock automatic `ScreenCaptureKit` reconnect + Python `STALE-CAPTURE-GUARD` frozen-frame breaker.
+
+### Core Deterministic Desktop Reliability Guards (`v0.1–v0.2.1`)
+1. **Browser Tab-Safety Guard (`cmd+l → cmd+t`)** & **Cloud Stale Window (`1.5s → 8.0s/16s` + MAD tolerance)**.
+2. **Hard Screen-Change Barriers (`open` & Multi-Click)** & **Premature-`done` Guard** (per-app typing verification).
+3. **Duplicate Loop Breaker**, **`URL-LOOP-BREAKER`**, **2ms Visual Watchdog**, & **Binary-Search Reverse-Scroll Damper / Breaker**.
+4. **4-Tier Fuzzy macOS App Name Resolver** + space/CN/EN `same_app()` equivalence (`wpsoffice ↔ WPS Office`, `Notes ↔ 备忘录`).
+5. **Native `1024px` Capture (`jpegQuality 0.62`)**, **`CALC-KEYS` Hardware Keycodes** (fixes macOS Calculator Unicode paste bug), **Structured Desktop Spatial Memory (`patches/memory.py`)**, and **Standalone Auto-Env/Proxy**.
 
 ---
 
@@ -91,7 +107,7 @@ git clone https://github.com/rhinorescuejason-cpu/freefall-jepa.git
 ./freefall-jepa/scripts/apply_to_freefall.sh ./freefall
 
 cd freefall
-make app        # or: make app-stable (uses local cert so rebuilds keep macOS permissions)
+FREEFALL_LOCAL_SIGN=1 app/scripts/bundle.sh   # stable local cert so macOS keeps TCC permissions across rebuilds
 ```
 
 Save your Gemini API key securely (never paste keys in config files):
@@ -101,7 +117,7 @@ printf 'export GEMINI_API_KEY="YOUR_KEY"\n' > ~/.config/freefall/gemini.env
 chmod 600 ~/.config/freefall/gemini.env
 ```
 
-Recommended `~/.config/freefall/config.toml`:
+Recommended `~/.config/freefall/config.toml` (`v0.9.0` 4-Tier Goal-JEPA Harness):
 ```toml
 provider = "gemini:gemini-3.5-flash"
 decider = "local"
@@ -111,9 +127,16 @@ confirmations = true
 max_edge = 1024
 jpeg_quality = 62
 max_tokens = 2400
-max_turns = 30
-max_seconds = 300.0
+max_turns = 100
+max_seconds = 900.0
 gemini_thinking_level = "low"
+
+harness = true
+harness_intent_gate = true
+harness_replan = true
+harness_max_usd = 0.50
+harness_fast_provider = "gemini:gemini-3.5-flash-lite"
+harness_heavy_thinking_level = "high"
 ```
 
 ### Option B: Run the Standalone JEPA Attention Router & Live Proxy

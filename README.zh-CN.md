@@ -1,6 +1,6 @@
-# Freefall-JEPA（Freefall 深度强化升级版 + JEPA 目标视觉路由器）
+# Freefall-JEPA（Goal-JEPA 通用桌面控制层 + 四级算力瀑布 + `Option+F` 静音悬浮窗）
 
-**针对开源桌面 Agent [Freefall](https://github.com/walidboulanouar/freefall) 的实战可靠性升级包、JEPA 目标导向视觉省 Token 路由器，以及 Apple M4 Max 真实跨模型对比实测数据（Gemini 3.5 Flash / Kimi K2.7 / 本地 Qwen2.5-VL-7B）。**
+**面向 [Freefall](https://github.com/walidboulanouar/freefall) macOS 桌面智能体的「终点反推 Goal-JEPA Harness (`v0.9.0`)」：四级算力瀑布（`$0.05 → $0.0108`）、双通道噪点门控 + 跨轮黑板、多段闭环动态重规划、67ms/$0 视觉 Token 本地模糊找文件、状态条件自学习记忆，以及办公室静音 `Option+F` 屏幕正中悬浮命令框。**
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -10,13 +10,24 @@
 📖 **完整 M4 Max 实测对比文章：** [shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks](https://shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks)  
 🔌 **配套多模型 MCP 配置工具（Glama A 级）：** [rhinorescuejason-cpu/freefall-anywhere](https://github.com/rhinorescuejason-cpu/freefall-anywhere)
 
-我们在 **Apple M4 Max（128 GB 统一内存）** 上对原版 Freefall 进行了多轮真实桌面压测，把实际踩出来的每一个坑（覆盖当前浏览器标签页、云端模型 `1.5s stale_target` 疯狂丢点击、切软件盲打发错聊天窗口、未打字偷懒 `done`、中文高危安全盲区、12 轮死循环烧 Token）逐一用确定性代码彻底修掉，并整理了完整可复现的实测对比数据。
+我们在 **Apple M4 Max（128 GB 统一内存）** 上从零打磨出这套**免训练、不绑定特定模型**的桌面控制层，把原本昂贵易迷路的“逐帧看图试错”升级为**终点反推 + 本地毫秒级快车道 + 遇阻闭环重规划 + 越用越熟的自学习助手**。
 
 ---
 
 ## 真实实测数据汇总（Apple M4 Max，`1920×1080` 桌面）
 
-### 1. 真实桌面任务跨模型对比
+### 0. Goal-JEPA Harness `v0.9.0` 核心演进实测（同任务对比 & 8 里程碑马拉松）
+
+| 测试场景（Apple M4 Max 实机） | 视觉轮次 | 动作数 | 总耗时 | Token (`输入 / 输出`) | 实测成本（Gemini 3.5 官方价） | 核心突破 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **同款 3 应用接力 — 无 Harness (`v0.2.1`)** | 12 轮 | 60/60 `ok` | `48.73 s` | `39,030 / 610` | **$0.05 实扣** *(Google 账单 `$4.07→$4.02`)* | 基础确定性桌面护栏基线 |
+| **同款 3 应用接力 — Harness Alpha (`3.5-flash`)** | 7 轮 | 37/37 `ok` | `35.92 s` | `25,085 / 920` | **约 $0.033** `(-34%)` | Turn-0 零图终点反推 + `JEPA-SETTLE`（0 Token 等页面加载） |
+| **同款 3 应用接力 — Goal-JEPA `v0.3–v0.9`（四级路由）** | **4 轮** | **30/30 `ok`** | **`28.61 s`** | **`15,228 / 865`** | **`$0.0108`** **`(省 78.4% 费用 / 省 61% Token)`** | 终点反推 + 经验库 + Tier-1 `flash-lite` + `CALC-KEYS` 硬件键码 |
+| **8 里程碑马拉松（5 个实时 GitHub 仓 + 网页计算器 `8→12` + 苹果计算器 `1755` + 中文备忘录）** | **10 轮** | **100% `ok`** | **约 68 s** | `39,027 / 1,294` | **$0.045 标价 / 约 $0.01–0.015 缓存实付** | 理论最短路径零废步，5 仓实时 API 100% 验真，30 条长程笔记不失忆 |
+| **Tier-0 本地模糊找文件（`Option+F` + 30 项访达点选窗）** | **0 视觉轮** | **本地 1 步** | **`50–67 ms` 热缓存** | `479–940 / 35–48` *(仅纯文本门控)* | **`$0.0002–$0.0004`** *(约 0.2 分钱，0 截屏)* | 桌面/下载/文档 + Spotlight 全盘双引擎合并，弹出带日期编号软链接窗（空格秒预览） |
+| **陌生软件自学习 + 口语在线教学 `TEACH` (`v0.8–v0.9`)** | **0 轮 (`TEACH`)** / **2–5 轮** | 实时生效 | 毫秒级 | `约 500 纯文本 Token` | **`约 $0.0001` (`TEACH`) / `$0.009–$0.03`** | 自动蒸馏 `WHEN 状态 → 动作; ONCE 目标出现 → 停手` 写入 `experience.json` |
+
+### 1. 早期跨模型桌面基线对比（Apple M4 Max）
 
 - **任务 A**：*「帮我在 Google 浏览器找到 GitHub star 最多的项目并点进去」*
 - **任务 B**：*「打开桌面聊天软件，切到指定联系人窗口并打字发送问候」*
@@ -24,16 +35,14 @@
 | 方案 / 模型 | 截屏尺寸 | 单轮耗时 | 执行命中率 | 任务完成率 | 实测 Token / 成本变化 | 实测现象与根因 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **原版 Freefall + Kimi K2.7** *(升级前)* | `1280×720` | `2.5–8.2s` | 大量失败 (`via=none`) | **0%（失败）** | 100% 基准（白烧） | `temperature` HTTP 400 + 原版 `1.5s stale_target` 把云端点击全杀掉 |
-| **本地 Qwen2.5-VL-7B-4bit** *(LM Studio MLX)* | `1280×720` | **`0.63s` 热启动** | 陷入重复循环 | **0%（失败）** | \$0 API（占 `5.27 GiB` 内存） | 本地极快，但 7B 小模型直接用 `cmd+l` 覆盖用户当前页并在地址栏死循环 |
+| **本地 Qwen2.5-VL-7B-4bit** *(LM Studio MLX)* | `1280×720` | **`0.63s` 热启动** | 陷入重复循环 | **0%（失败）** | $0 API（占 `5.27 GiB` 内存） | 本地极快，但 7B 小模型直接用 `cmd+l` 覆盖用户当前页并在地址栏死循环 |
 | **Freefall-JEPA + Kimi K2.7** | `1024×576` | `0.67–1.83s` | **12/12 `ok`**（0 误杀） | 部分完成 | **单帧像素直降 36%** | 规划聪明（直拼 GitHub 榜单 URL），0 覆盖原页；但网页像素点击偏到 Dock（`y=558`） |
 | **Freefall-JEPA + Gemini 3.5 Flash (`minimal`)** | `1024×576` | `1.8–2.5s` | **26/26 `ok`**（0 误杀） | **0%（跑满 12 轮）** | 跑满 12 轮 | 点击准很多，但零思考模式中途迷路重开标签页，耗光 12 轮 |
 | **Freefall-JEPA + Gemini 3.5 Flash (`low` 轻思考)** | `1024×576` | `2.2–4.2s` | **11/11 `ok`**（任务 A） | **100% 完成（3 轮 / `18.57s`）** | **总 Token 节省约 65%–75%**（对比 12 轮） | 新开标签页直达 GitHub 榜单，第 3 轮精准点进第一名 `build-your-own-x` |
-| **Freefall-JEPA + Gemini 3.5 Flash (`low` 轻思考)** | `1024×576` | `2.1–4.9s` | **6/6 `ok`**（任务 B） | **100% 完成（4 轮）** | **精确 `8,630` 输入 / `67` 输出** *(约 \$0.014/次，约 ¥0.10)* | 屏幕硬屏障强制确认窗口正确后再打字发送，**0 错发** |
-| **Freefall-JEPA v0.2（魔王 3：双标签+计算器+备忘录）** | `1024×576` | `1.6–4.4s` | **40/40 `ok`** | **100% 完成（9 轮 / `35.33s`）** | **精确 `26,722` 输入 / `492` 输出** *(约 \$0.045/次)* | 双新标签实时查 GitHub Star（316/299）→ 苹果计算器（615/17）→ 苹果备忘录卡片，100% API 验真 |
-| **Freefall-JEPA v0.2.1（Google 账单实扣验证 60 步演示）** | `1024×576` | `1.6–4.6s` | **60/60 `ok`**（跨 3 软件） | **100% 完成（12 轮 / `48.73s`）** | **`39,030` 输入 / `610` 输出**（**Google AI Studio 实扣 `\$4.07 → \$4.02 = \$0.05`，约 ¥0.36**） | `open` 焦点稳态 + `cmd+a+backspace` 精准改值 + 防重复打字，真实账单截图核验 |
-| **Freefall-JEPA v0.2（魔王 1 & 2 网页调参/深度侦察）** | `1024×576` | `1.6–6.2s` | **36/36 `ok`** / **61/61 `ok`** | **100% 完成（`11 轮 / 49.1s` & `15 轮 / 47.5s`）** | **约 \$0.05–\$0.07 / 次** | 反向滚动阻尼 + 硬熔断彻底消灭 20 轮来回滚屏死循环 |
+| **Freefall-JEPA + Gemini 3.5 Flash (`low` 轻思考)** | `1024×576` | `2.1–4.9s` | **6/6 `ok`**（任务 B） | **100% 完成（4 轮）** | **精确 `8,630` 输入 / `67` 输出** *(约 $0.014/次，约 ¥0.10)* | 屏幕硬屏障强制确认窗口正确后再打字发送，**0 错发** |
+| **Freefall-JEPA v0.2（魔王 3：双标签+计算器+备忘录）** | `1024×576` | `1.6–4.4s` | **40/40 `ok`** | **100% 完成（9 轮 / `35.33s`）** | **精确 `26,722` 输入 / `492` 输出** *(约 $0.045/次)* | 双新标签实时查 GitHub Star（316/299）→ 苹果计算器（615/17）→ 苹果备忘录卡片，100% API 验真 |
 
-> 费用均已按 Gemini 3.5 Flash 官方付费价（输入 `\$1.50/1M`、输出含思考 `\$9.00/1M`）校准，并与 Google AI Studio 实时余额实扣（`\$4.07 → \$4.02 = \$0.05`）核对一致。完整明细见：[`benchmarks/MODEL_BENCHMARKS.md`](benchmarks/MODEL_BENCHMARKS.md)。
+> 费用均已按 Gemini 3.5 Flash（`$1.50/$9.00`）与 Flash-Lite（`$0.30/$2.50`）官方付费价校准，并与 Google AI Studio 实扣余额（`$4.07 → $4.02 = $0.05`）核对一致。完整明细见：[`benchmarks/MODEL_BENCHMARKS.md`](benchmarks/MODEL_BENCHMARKS.md)。
 
 ---
 
@@ -58,23 +67,25 @@
 
 ---
 
-## 本项目包含的 10 项确定性升级（一键打补丁）
+## `v0.9.0` 完整升级清单（5 个核心新模块 + 55 项回归测试）
 
-全部打包在经过 `git apply --check` 验证的补丁 [`patches/freefall-jepa.patch`](patches/freefall-jepa.patch) + [`patches/memory.py`](patches/memory.py) 和 18 项单元测试 [`patches/test_local_upgrades.py`](patches/test_local_upgrades.py) 中：
+全部打包在经 `git apply --check` 验证的补丁 [`patches/freefall-jepa.patch`](patches/freefall-jepa.patch)、5 个独立核心模块（`harness.py` / `blackboard.py` / `experience.py` / `file_finder.py` / `memory.py`）和 55 条单元测试 [`patches/test_local_upgrades.py`](patches/test_local_upgrades.py) 中：
 
-1. **浏览器新标签页硬保护（`cmd+l → cmd+t`）**：只要指令没明确要求操作当前页，底层自动把 `cmd+l` 升级为 `cmd+t`，绝不覆写你正在看的网页。
-2. **云端模型 8 秒防误杀窗口 + MAD 像素容差**：Swift 客户端（`Safety.swift`、`ClientSession.swift`）和 Python 服务端（`dispatch.py`）窗口从 `1.5s` 提到 `8.0s`，检测半径缩至 `24px`，并用平均绝对像素差替代 JPEG 逐字节相等，彻底解决 Kimi / Gemini 点击被 `stale_target` 丢弃的问题。
-3. **双层屏幕切换硬屏障（杜绝盲打发错人）**：
-   - 打开非浏览器软件（微信、钉钉、Slack 等）后，硬截断同轮后续所有 `click / type / press / done`，强制下一轮看清界面再操作；
-   - 同轮出现第二次 `click` 时硬截断，杜绝“点侧边栏 + 点输入框 + 回车发送”在同一轮盲发给错的人；
-   - 浏览器仍保留 `open Chrome → cmd+t → 输网址 → return` 极速一轮通道。
-4. **未打字禁提前 `done` 校验**：指令明确要求打字/发消息但全程未执行过 `type` 时，拦截模型偷懒提前 `done`（同时排除「帮我看看发给我的消息」这类只读任务，不误拦）。
-5. **死循环熔断器 + 2ms 画面零变化看门狗**：同一动作连续重复第 3 次自动拦截并要求换策略；画面变化 `< 0.008` 自动注入因果反馈。
-6. **4 层 macOS 应用名模糊匹配**：支持中英文别名（微信、钉钉、飞书、谷歌浏览器、系统设置等）、忽略空格/横杠/大小写（`SlackApp → Slack App`）、简称子串、轻度拼写纠错。
-7. **原生 `1024px` 省 Token 截屏 + 轻思考配置 + 开机免终端自启**：在 Swift `Capture.swift` 内原生缩放保持 **1:1 坐标对齐**；支持 `config.toml` 配置 `gemini_thinking_level = "low"`、自动加载 `~/.config/freefall/{gemini,kimi}.env`、自动探测本机代理端口、补齐中文高危安全词（删除/付款/转账/下单/发邮件）以及每轮精确 `in/out` Token 日志。
-8. **可恢复错误自动重规划**：安全 `deny` 依然立刻熔断，但普通执行失败（如应用名错、临时异常）改为反馈大脑在下一轮自我纠正，不再第一轮一错就杀全盘。
-9. **受 SuperNav 启发的「结构化桌面空间记忆」（`patches/memory.py`）**：借鉴 [zju3dv/SuperNav](https://github.com/zju3dv/SuperNav) 的空间记忆架构，让 Freefall 跑 20–30 轮长任务不再失忆——持续追踪已访问 App、已完成里程碑、已输入的网址/内容，并把点击坐标自动分类为**有效命中地标（Verified Hits）**与**无效死区（Dead Zones，点击后画面零变化）**，后续轮次直接绕开死区、绝不原地重头再来。
-10. **反向滚动二进制阻尼 + 滚动震荡硬熔断 + 锐化 `inspect`**：对超大滚动步长限幅、反向回滚时自动减半 `dy` 精准落位、连续折返 `>=2` 次直接硬拦截并强制改用 `cmd+f` / `cmd+-`；同时 `inspect` 局部放大升级为 `LANCZOS` + 轻度锐化，并补齐中文 macOS 应用等价判定（`Notes ↔ 备忘录`、`Calculator ↔ 计算器`、`System Settings ↔ 系统设置`）。
+### 通用 Goal-JEPA 桌面控制层（`v0.3–v0.9`）
+- **终点反推最优规划 + 四级算力瀑布（`patches/harness.py`）**：
+  - **Turn-0 零图反推编译器**：从最终目标倒推最短里程碑（最高 20 里程碑 / 100 轮 + `$0.50` 预算熔断）和每步风险哨卡，首步安全网址直接 0 视觉 Token 启动。
+  - **四级算力调度**：**Tier 0 本地 CPU（`$0`）** → **Tier 1 `flash-lite`（`$0.30/1M`）**（读数/计算器/备忘录）→ **Tier 2 `3.5-flash [low]`**（动态网页交互）→ **Tier 3 `3.5-flash [high]`**（仅用于规划、闭环重规划和遇阻破局）。
+- **双通道噪点门控 + 跨轮黑板 + 口语在线教学 `TEACH`（`patches/blackboard.py`）**：
+  - 纯闲聊 0 截屏 0 动作直接静默过滤；混着废话的指令精准提纯；跨轮指代（“把刚才那俩数加起来”）从 O(1) 共享黑板自动补全。
+  - 按 `Option+F` 随口说一句 *「记住：在 XX 软件里遇到 Y 时要做 Z」*，**0 视觉 Token、约 `$0.0001`** 立刻写成状态条件规则持久化。
+- **多段闭环动态重规划（MPC）+ 策略禁忌记忆（`patches/harness.py`, `loop.py`）**：
+  - 遇到弹窗、失效重定向网址（`URL-LOOP-BREAKER`）、连续卡死或死循环时，立刻作废旧路线并重写顶层 `Task:`，把失败过的策略拉进禁忌表迫使下一阶段换用全新界面路径（如顶部搜索框 + 筛选），遇验证码/登录墙/2FA 立刻安全暂停并把已完成进度锁进黑板。
+- **Tier-0 本地模糊找文件 + 30 项日期编号访达点选窗（`patches/file_finder.py`）**：
+  - 50–67ms 合并扫描 `桌面/下载/文档` + macOS 全盘 Spotlight（`mdfind`），**0 截屏、0 视觉 Token**，自动按相关度 + 时间生成 `01_YYYY-MM-DD_原文件名` 软链接窗口（空格即刻预览、双击直开原文件，绝不动原文件）。
+- **状态条件式自学习记忆（`patches/experience.py`, `memory.py`）**：
+  - 任何陌生第三方软件首次跑通后，自动将脱敏后的有效点击/快捷键序列蒸馏为 `WHEN 状态 → 动作; ONCE 目标出现 → 停手` 规则存入 `experience.json`（源码不写死第三方软件特例，所有应用通用进化）。
+- **办公室静音 `Option+F` 屏幕正中悬浮窗 + 休眠解锁自动续流（`app/Sources/FreefallApp/`）**：
+  - 任意软件按 **`Option+F`** 弹出 580px 毛玻璃悬浮命令框（自动聚焦、对录屏不可见、回车即执行并自动隐藏）；修复长任务菜单栏弹窗溢出（`ScrollView maxHeight: 200`）；新增 macOS 休眠/解锁自动重启录屏流 + Python `STALE-CAPTURE-GUARD` 冻帧 0 Token 熔断。
 
 ---
 
@@ -89,7 +100,7 @@ git clone https://github.com/rhinorescuejason-cpu/freefall-jepa.git
 ./freefall-jepa/scripts/apply_to_freefall.sh ./freefall
 
 cd freefall
-make app        # 推荐用 make app-stable（本地证书签名，以后重编译不掉 macOS 权限）
+FREEFALL_LOCAL_SIGN=1 app/scripts/bundle.sh   # 固定本地签名，以后重编译不再掉 macOS 权限
 ```
 
 安全保存 Gemini API Key（不入代码、不入配置）：

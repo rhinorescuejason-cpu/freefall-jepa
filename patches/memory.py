@@ -10,6 +10,10 @@ context past 10-12 turns), DesktopMemory maintains a compact structured summary 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
+
+_URL_LIKE_RE = re.compile(r"^(?:https?://)?[a-z0-9][a-z0-9\-]*(?:\.[a-z0-9\-]+)*\.[a-z]{2,12}(?:/|\?|$)", re.I)
+_TRANSIENT_EXEC_ERR_RE = re.compile(r"(stale|not_idle|idle|interrupt|timeout|cancelled|user_active)", re.I)
 
 
 @dataclass
@@ -37,6 +41,8 @@ class DesktopMemory:
     _verified_long_types: set[tuple[str, str]] = field(default_factory=set)
     _recent_scroll_dirs: list[str] = field(default_factory=list)
     _recent_scroll_dys: list[int] = field(default_factory=list)
+    _url_nav_counts: dict[str, int] = field(default_factory=dict)
+    app_traces: dict[str, list[str]] = field(default_factory=dict)
     stall_turns: int = 0
 
     def reset(self) -> None:
@@ -52,10 +58,26 @@ class DesktopMemory:
         self._verified_long_types.clear()
         self._recent_scroll_dirs.clear()
         self._recent_scroll_dys.clear()
+        self._url_nav_counts.clear()
+        self.app_traces.clear()
         self.stall_turns = 0
 
-    def record_action(self, verb: str, args: dict, *, turn: int, ok: bool, space: str = "pixels", frame_w: int = 0, frame_h: int = 0) -> None:
+    def record_action(
+        self,
+        verb: str,
+        args: dict,
+        *,
+        turn: int,
+        ok: bool,
+        error: str | None = None,
+        space: str = "pixels",
+        frame_w: int = 0,
+        frame_h: int = 0,
+    ) -> None:
         if not ok:
+            # Transient dispatch/stale/idle rejections never reached the OS — do not poison dead_zones.
+            if error and _TRANSIENT_EXEC_ERR_RE.search(str(error)):
+                return
             if verb in ("click", "double") and "x" in args and "y" in args:
                 cx, cy = self._norm_xy(args["x"], args["y"], space, frame_w, frame_h)
                 self._add_dead_zone(SpatialLandmark(self.current_app or "screen", cx, cy, verb, turn, delta=0.0, worked=False))
@@ -82,8 +104,12 @@ class DesktopMemory:
                 if app not in self.apps_visited:
                     self.apps_visited.append(app)
                 self._add_milestone(f'Opened "{app}"')
+                self._append_app_trace(app, f'open "{app}"')
         elif verb == "press":
-            keys = {str(k).lower() for k in (args.get("keys") or ())}
+            keys_list = [str(k).lower() for k in (args.get("keys") or ())]
+            keys = set(keys_list)
+            if keys_list:
+                self._append_app_trace(self.current_app, f"press {'+'.join(keys_list)}")
             if keys in ({"cmd", "t"}, {"ctrl", "t"}):
                 self.new_tabs_opened += 1
                 self._add_milestone(f"Opened new tab #{self.new_tabs_opened}")
@@ -93,12 +119,19 @@ class DesktopMemory:
                 short = txt if len(txt) <= 72 else txt[:69] + "..."
                 if short not in self.typed_entries:
                     self.typed_entries.append(short)
-                if len(txt) >= 18 and not txt.startswith(("http://", "https://", "github.com", "www.")):
+                is_url = bool(_URL_LIKE_RE.match(txt))
+                if len(txt) >= 18 and not is_url:
                     self._pending_long_types.append((self.current_app or "screen", txt))
-                if short.startswith(("http://", "https://", "github.com", "www.")):
+                if is_url:
+                    norm_u = self._norm_url(txt)
+                    self._url_nav_counts[norm_u] = self._url_nav_counts.get(norm_u, 0) + 1
                     self._add_milestone(f"Navigated to {short}")
+                    self._append_app_trace(self.current_app, "type <url>")
                 else:
                     self._add_milestone(f'Typed "{short}"')
+                    # Privacy-safe procedural placeholder (never persist raw user prose into experience.json)
+                    kind = "<math>" if re.match(r"^[\d\s\.\+\-\*/×÷=\(\)]+$", txt) else ("<paragraph>" if len(txt) >= 24 else "<text>")
+                    self._append_app_trace(self.current_app, f"type {kind}")
         elif verb in ("click", "double") and "x" in args and "y" in args:
             cx, cy = self._norm_xy(args["x"], args["y"], space, frame_w, frame_h)
             self._pending_clicks.append(SpatialLandmark(self.current_app or "screen", cx, cy, verb, turn))
@@ -120,6 +153,7 @@ class DesktopMemory:
                 lm.delta = round(delta, 4)
                 lm.worked = True
                 self.verified_hits.append(lm)
+                self._append_app_trace(lm.app, f"{lm.verb} @({lm.x},{lm.y}) [verified]")
                 if len(self.verified_hits) > 8:
                     self.verified_hits.pop(0)
             for item in self._pending_long_types:
@@ -127,11 +161,47 @@ class DesktopMemory:
         self._pending_clicks.clear()
         self._pending_long_types.clear()
 
+    def _append_app_trace(self, app: str, step: str) -> None:
+        a = (app or "").strip()
+        if not a or a == "screen":
+            return
+        buf = self.app_traces.setdefault(a, [])
+        if not buf or buf[-1] != step:
+            buf.append(step)
+            if len(buf) > 16:
+                buf.pop(0)
+
+    def winning_app_traces(self) -> dict[str, dict[str, list[str]]]:
+        """Return sanitized per-app winning procedural actions & dead zones for experience consolidation."""
+        out: dict[str, dict[str, list[str]]] = {}
+        for app, steps in self.app_traces.items():
+            # Require at least 2 meaningful steps (beyond bare open) to be worth distilling
+            non_open = [s for s in steps if not s.startswith('open "')]
+            if len(non_open) < 2:
+                continue
+            dzs = [f"{d.verb} @({d.x},{d.y})" for d in self.dead_zones if d.app == app][-4:]
+            out[app] = {"actions": list(steps[-12:]), "dead_zones": dzs}
+        return out
+
     def has_verified_long_type(self, text: str) -> bool:
         txt = text.strip()
         if len(txt) < 18:
             return False
         return (self.current_app or "screen", txt) in self._verified_long_types
+
+    @staticmethod
+    def _norm_url(url: str) -> str:
+        s = re.sub(r"^https?://", "", (url or "").strip(), flags=re.I)
+        s = re.sub(r"^www\.", "", s, flags=re.I)
+        return s.rstrip("/").lower()
+
+    def url_nav_count(self, url: str) -> int:
+        if not _URL_LIKE_RE.match((url or "").strip()):
+            return 0
+        return self._url_nav_counts.get(self._norm_url(url), 0)
+
+    def repeated_urls(self, min_count: int = 2) -> list[tuple[str, int]]:
+        return [(u, c) for u, c in self._url_nav_counts.items() if c >= min_count]
 
     def is_near_dead_zone(self, x: int, y: int, *, radius: int = 18, app: str | None = None) -> bool:
         target_app = app if app is not None else (self.current_app or "screen")
@@ -145,9 +215,9 @@ class DesktopMemory:
         if self.apps_visited:
             parts.append(f"Apps visited: {', '.join(self.apps_visited[-5:])} (active: {self.current_app or 'unknown'})")
         if self.milestones:
-            parts.append("Completed milestones: " + " -> ".join(self.milestones[-8:]))
+            parts.append("Completed milestones: " + " -> ".join(self.milestones[-12:]))
         if self.typed_entries:
-            parts.append("Already typed/navigated: " + " | ".join(self.typed_entries[-5:]))
+            parts.append("Already typed/navigated: " + " | ".join(self.typed_entries[-10:]))
         unit = "grid" if space == "norm1000" else "px"
         if self.verified_hits:
             hits = ", ".join(f"{h.app}@({h.x},{h.y})[{unit}]" for h in self.verified_hits[-4:])
@@ -159,6 +229,11 @@ class DesktopMemory:
             parts.append(
                 "WARNING: Repeated up/down scrolling detected — STOP scrolling back and forth! "
                 "Use press cmd+- (or ctrl+-) to zoom out and see inputs + results together, or press cmd+f to jump directly to target text."
+            )
+        if rep := self.repeated_urls(2):
+            rep_s = ", ".join(f"{u} ({c}x)" for u, c in rep[:4])
+            parts.append(
+                f"WARNING: Repeated URLs already tried >=2x (likely redirected/retired — DO NOT open again): {rep_s}"
             )
         if self.stall_turns >= 2:
             parts.append(f"WARNING: {self.stall_turns} consecutive turns had near-zero screen change; change strategy or shortcut.")
@@ -182,7 +257,7 @@ class DesktopMemory:
     def _add_milestone(self, text: str) -> None:
         if not self.milestones or self.milestones[-1] != text:
             self.milestones.append(text)
-            if len(self.milestones) > 12:
+            if len(self.milestones) > 24:
                 self.milestones.pop(0)
 
     def _add_dead_zone(self, lm: SpatialLandmark) -> None:

@@ -54,6 +54,18 @@ All multi-app stress tests ran live on **Apple M4 Max (`1024×576`, `gemini:gemi
 
 - **Why Boss 1 went from 30-turn failure → 11-turn pass**: Adding **binary-search reverse-scroll damping** (halving reverse `dy` after an overshoot + clamping wild `±500..±800` jumps) plus a **hard scroll-oscillation breaker** (blocking further scrolls after `>=2` reversals and forcing `cmd+f` / `cmd+-`) plus **keyboard-direct macOS Calculator input** eliminated the long-page scroll sawtooth completely.
 
+### Test 7: Goal-JEPA Harness `v0.3–v0.9` Live Evolution (4-Tier Waterfall, 8-Milestone Marathon, Tier-0 Local File Finder, & Self-Learning)
+
+| Live Test (Apple M4 Max, `1024×576`) | Visual Turns | Actions | Wall Clock | Tokens (`in / out`) | Est. / Actual Cost | Notes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Same 3-App Task (`v0.2.1`, no Harness)** | 12 | 60/60 `ok` | `48.73 s` | `39,030 / 610` | **$0.05 exact** *(AI Studio `$4.07→$4.02`)* | Baseline |
+| **Same 3-App Task (`v0.3-alpha`, `3.5-flash`)** | 7 | 37/37 `ok` | `35.92 s` | `25,085 / 920` | **~$0.033** `(-34%)` | Turn-0 backward plan + `JEPA-SETTLE` |
+| **Same 3-App Task (`v0.3–v0.9`, 4-Tier `flash-lite`)** | **4** | **30/30 `ok`** | **`28.61 s`** | **`15,228 / 865`** | **`$0.0108`** **`(-78.4% cost)`** | `CALC-KEYS` hardware keycodes (`42.7` on Calculator), 0 visual primary turns |
+| **Boss 4: 8-Milestone Marathon (5 live `zju3dv` GitHub repos + Web Calc `8→12` + Calc sum `1755` + CN Notes)** | **10** | **100% `ok`** | **~68 s** | `39,027 / 1,294` | **$0.045 list / ~$0.01–0.015 cached** | All 5 live repos + sum (`316+312+104+58+965=1755`) 100% API verified; 30-note memory fixed eviction bug |
+| **GitHub Weekly Trending Top 3 → Notes (`v0.6` 3-Tier)** | **5** | **100% `ok`** | **~40 s** | `17,112 / 711` | **`$0.0259`** | `primary` for live web read (`3t`) + auto-downshift to `fast` `flash-lite` for Notes (`1.6s`) |
+| **Tier-0 Local Fuzzy File Finder (`v0.7`, 30-Item Picker Window)** | **0 visual** | **1 local op** | **`50–67 ms` warm** | `479–940 / 35–48` *(text gate)* | **`$0.0002–$0.0004`** | Zero screenshots sent; bilingual fuzzy walk + `mdfind` Spotlight merge |
+| **Unfamiliar App Self-Learning (`v0.8–v0.9`, WPS Office)** | **5–7** | **100% `ok`** | **~35 s** | `21,747 / 286` | **`$0.033`** | Automatically distilled verified clicks into `experience.json` (`EXPERIENCE-LEARNED`) |
+
 ---
 
 ## 2. JEPA Goal-Conditioned Attention Router Closed-Loop Benchmark

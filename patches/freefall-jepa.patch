@@ -1,3 +1,371 @@
+diff --git a/app/Sources/FreefallApp/PopoverView.swift b/app/Sources/FreefallApp/PopoverView.swift
+index 92eda24..9abd8de 100644
+--- a/app/Sources/FreefallApp/PopoverView.swift
++++ b/app/Sources/FreefallApp/PopoverView.swift
+@@ -31,7 +31,13 @@ struct PopoverView: View {
+             footer.padding(.horizontal, 14).padding(.vertical, 9)
+         }
+         .frame(width: 360)
++        .frame(maxHeight: 560)
+         .background(P.surface.opacity(Theme.Accessibility.reduceTransparency ? 1 : 0))
++        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("FreefallFocusAsk"))) { _ in
++            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
++                askFocused = true
++            }
++        }
+     }
+ 
+     var statusText: (String, Color) {
+@@ -118,19 +124,21 @@ struct PopoverView: View {
+         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.field).stroke(askFocused ? P.canopy.opacity(0.6) : P.hairline, lineWidth: askFocused ? 1.5 : 0.5))
+     }
+ 
+-    /// The talk shortcut, in words, right under the field (users asked for a
+-    /// shortcut that already existed), plus the instant commands.
++    /// The talk & silent-type shortcuts right under the field.
+     var talkHint: some View {
+-        HStack(spacing: 6) {
++        HStack(spacing: 5) {
++            Keycap(text: "⌥F")
++            Text("type").font(T.caption).foregroundStyle(P.ink2)
++            Text("·").font(T.caption).foregroundStyle(P.ink3)
+             Text("Hold").font(T.caption).foregroundStyle(P.ink2)
+             Keycap(text: Freefall.talkShortcut)
+-            Text("to talk from any app").font(T.caption).foregroundStyle(P.ink2)
++            Text("talk").font(T.caption).foregroundStyle(P.ink2)
+             Spacer(minLength: 4)
+             Text("Instant: \u{201C}scroll down\u{201D}").font(T.caption).foregroundStyle(P.ink3).lineLimit(1)
+                 .help("Instant commands need no model: " + Freefall.instantExamples.joined(separator: ", "))
+         }
+         .accessibilityElement(children: .combine)
+-        .accessibilityLabel("Talk shortcut: \(Freefall.talkShortcutWords), from any app")
++        .accessibilityLabel("Type shortcut: Option F. Talk shortcut: \(Freefall.talkShortcutWords), from any app")
+     }
+ 
+     /// Live: always-on voice + screen session (README: Live mode).
+@@ -182,12 +190,26 @@ struct PopoverView: View {
+                         .accessibilityLabel("Stop task")
+                     }
+                     .padding(.bottom, 8)
+-                    ZStack(alignment: .topLeading) {
+-                        Rectangle().fill(P.hairlineStrong).frame(width: 1).padding(.leading, 7.5).padding(.vertical, 8)
+-                        VStack(alignment: .leading, spacing: 0) {
+-                            ForEach(t.steps) { s in
+-                                stepRow(s, time: ctx.date.timeIntervalSinceReferenceDate)
+-                                    .transition(.move(edge: .top).combined(with: .opacity))
++                    ScrollViewReader { proxy in
++                        ScrollView(.vertical, showsIndicators: true) {
++                            ZStack(alignment: .topLeading) {
++                                Rectangle().fill(P.hairlineStrong).frame(width: 1).padding(.leading, 7.5).padding(.vertical, 8)
++                                VStack(alignment: .leading, spacing: 0) {
++                                    ForEach(t.steps) { s in
++                                        stepRow(s, time: ctx.date.timeIntervalSinceReferenceDate)
++                                            .id(s.id)
++                                            .transition(.move(edge: .top).combined(with: .opacity))
++                                    }
++                                }
++                            }
++                            .frame(maxWidth: .infinity, alignment: .leading)
++                        }
++                        .frame(maxHeight: 200)
++                        .onChange(of: t.steps.count) { _, _ in
++                            if let lastId = t.steps.last?.id {
++                                withAnimation(Theme.Motion.snappy) {
++                                    proxy.scrollTo(lastId, anchor: .bottom)
++                                }
+                             }
+                         }
+                     }
+@@ -256,3 +278,98 @@ struct PopoverView: View {
+         return f.string(from: d)
+     }
+ }
++
++/// Sleek centered floating command bar (Spotlight-style) triggered by Option+F.
++struct QuickAskBarView: View {
++    @ObservedObject var state: AppState
++    var dismiss: () -> Void
++    @FocusState private var inputFocused: Bool
++
++    var body: some View {
++        VStack(spacing: 0) {
++            HStack(spacing: 10) {
++                DropMark(size: 20)
++                TextField("输入指令，回车直接执行（支持找文件 / 跨应用操作）...", text: $state.draft)
++                    .textFieldStyle(.plain)
++                    .font(.system(size: 15, weight: .regular))
++                    .foregroundStyle(P.ink)
++                    .focused($inputFocused)
++                    .onSubmit {
++                        let q = state.draft.trimmingCharacters(in: .whitespacesAndNewlines)
++                        guard !q.isEmpty else { dismiss(); return }
++                        state.ask(q)
++                        dismiss()
++                    }
++                if state.current != nil {
++                    Button {
++                        state.stop()
++                    } label: {
++                        HStack(spacing: 4) {
++                            RoundedRectangle(cornerRadius: 1.5).fill(P.cutaway).frame(width: 7, height: 7)
++                            Text("Stop").font(T.label).foregroundStyle(P.ink)
++                        }
++                        .padding(.horizontal, 8).frame(height: 26)
++                        .background(Capsule().fill(P.surfaceSunken))
++                        .overlay(Capsule().stroke(P.hairlineStrong, lineWidth: 0.5))
++                    }
++                    .buttonStyle(.plain)
++                }
++                Button {
++                    let q = state.draft.trimmingCharacters(in: .whitespacesAndNewlines)
++                    guard !q.isEmpty else { return }
++                    state.ask(q)
++                    dismiss()
++                } label: {
++                    Image(systemName: "arrow.up.circle.fill")
++                        .font(.system(size: 22))
++                        .foregroundStyle(state.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? P.ink3 : P.canopy)
++                }
++                .buttonStyle(.plain)
++                .disabled(state.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
++            }
++            .padding(.horizontal, 16)
++            .padding(.vertical, 14)
++
++            Divider().overlay(P.hairline)
++
++            HStack(spacing: 10) {
++                HStack(spacing: 5) {
++                    Circle().fill(state.status == .connected ? P.landed : P.hold).frame(width: 6, height: 6)
++                    Text(state.status == .connected ? "Ready" : "Connecting").font(T.caption).foregroundStyle(P.ink2)
++                }
++                if let t = state.current {
++                    Text("· 运行中: \(t.title)").font(T.caption).foregroundStyle(P.ink2).lineLimit(1)
++                }
++                Spacer(minLength: 6)
++                Picker("", selection: $state.mode) {
++                    Text("Drive").tag(InputMode.drive)
++                    Text("Guide").tag(InputMode.guide)
++                    Text("Dry-run").tag(InputMode.dryRun)
++                }
++                .pickerStyle(.segmented)
++                .labelsHidden()
++                .controlSize(.small)
++                .frame(width: 170)
++                Keycap(text: "⌥F")
++                Keycap(text: "Esc")
++            }
++            .padding(.horizontal, 16)
++            .padding(.vertical, 8)
++            .background(P.surfaceSunken.opacity(0.65))
++        }
++        .frame(width: 580)
++        .background(.regularMaterial)
++        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
++        .overlay(
++            RoundedRectangle(cornerRadius: 16, style: .continuous)
++                .stroke(P.hairlineStrong.opacity(0.8), lineWidth: 0.8)
++        )
++        .onAppear {
++            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { inputFocused = true }
++        }
++        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("FreefallFocusQuickAsk"))) { _ in
++            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { inputFocused = true }
++        }
++        .onExitCommand { dismiss() }
++    }
++}
+diff --git a/app/Sources/FreefallApp/SettingsView.swift b/app/Sources/FreefallApp/SettingsView.swift
+index 92d2f7f..1ace05d 100644
+--- a/app/Sources/FreefallApp/SettingsView.swift
++++ b/app/Sources/FreefallApp/SettingsView.swift
+@@ -262,6 +262,7 @@ struct SettingsView: View {
+     var shortcuts: some View {
+         Form {
+             Section(header: FormHeader("Keys")) {
++                LabeledContent("Type / open window (silent)") { Keycap(text: "⌥F") }
+                 LabeledContent("Push to talk") { Keycap(text: Freefall.talkShortcut) }
+                 LabeledContent("Stop everything") { Keycap(text: "Esc Esc") }
+                 LabeledContent("Confirm / cancel") { HStack { Keycap(text: "Return"); Keycap(text: "Esc") } }
+diff --git a/app/Sources/FreefallApp/main.swift b/app/Sources/FreefallApp/main.swift
+index 0c950f1..ed34197 100644
+--- a/app/Sources/FreefallApp/main.swift
++++ b/app/Sources/FreefallApp/main.swift
+@@ -18,7 +18,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+     var statusItem: NSStatusItem?
+     let popover = NSPopover()
+     var windows: [String: NSWindow] = [:]
++    var quickAskPanel: QuickAskPanel?
+     var hotkey: Hotkey?
++    var typeHotkey: Hotkey?
+     private var indicatorObserver: AnyCancellable?
+ 
+     /// An accessory app shows no menu bar, but AppKit still finds the editing shortcuts
+@@ -74,12 +76,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+             self.show("disclosure")
+         }
+ 
+-        hotkey = Hotkey(keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey),
++        hotkey = Hotkey(id: 1, keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey),
+                         down: { [weak self] in self?.state.startListening() },
+                         up: { [weak self] in self?.state.stopListening() })
++        typeHotkey = Hotkey(id: 2, keyCode: UInt32(kVK_ANSI_F), modifiers: UInt32(optionKey),
++                            down: { [weak self] in DispatchQueue.main.async { self?.togglePopoverForTyping() } },
++                            up: {})
++        // Auto-recover ScreenCaptureKit stream after macOS sleep, display wake, or screen unlock.
++        let wsnc = NSWorkspace.shared.notificationCenter
++        for name in [
++            NSWorkspace.didWakeNotification,
++            NSWorkspace.screensDidWakeNotification,
++            NSWorkspace.sessionDidBecomeActiveNotification,
++        ] {
++            wsnc.addObserver(self, selector: #selector(handleSystemWake), name: name, object: nil)
++        }
+         if !state.onboarded { show("onboarding") } else { state.connect() }
+     }
+ 
++    @objc func handleSystemWake(_ n: Notification) {
++        guard state.onboarded, state.disclosureAccepted else { return }
++        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
++            guard let self, self.state.current == nil else { return }
++            self.state.connect()
++        }
++    }
++
+     func applicationWillTerminate(_ n: Notification) {
+         state.session?.close()
+         state.brain.stop()  // only stops a brain this app started
+@@ -110,7 +132,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+ 
+     @objc func togglePopover() {
+         guard let b = statusItem?.button else { return }
+-        if popover.isShown { popover.performClose(nil) } else { popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY) }
++        if popover.isShown {
++            popover.performClose(nil)
++        } else {
++            popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
++            NSApp.activate(ignoringOtherApps: true)
++            popover.contentViewController?.view.window?.makeKeyAndOrderFront(nil)
++            NotificationCenter.default.post(name: Notification.Name("FreefallFocusAsk"), object: nil)
++        }
++    }
++
++    /// Silent office hotkey (Option+F): toggle centered Spotlight-style command bar on the active screen.
++    func togglePopoverForTyping() {
++        popover.performClose(nil)
++        if quickAskPanel == nil {
++            quickAskPanel = QuickAskPanel(state: state)
++        }
++        guard let panel = quickAskPanel else { return }
++        if panel.isVisible {
++            panel.orderOut(nil)
++            return
++        }
++        // Position cleanly in the upper-center of whichever display currently holds the mouse cursor.
++        let mouse = NSEvent.mouseLocation
++        let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main
++        if let vf = screen?.visibleFrame {
++            let w: CGFloat = 580
++            let h = panel.frame.height > 40 ? panel.frame.height : 108
++            let x = vf.origin.x + (vf.width - w) / 2
++            let y = vf.origin.y + vf.height * 0.64 - h / 2
++            panel.setFrame(NSRect(x: x, y: y, width: w, height: h), display: true)
++        }
++        panel.sharingType = .none
++        NSApp.activate(ignoringOtherApps: true)
++        panel.makeKeyAndOrderFront(nil)
++        NotificationCenter.default.post(name: Notification.Name("FreefallFocusQuickAsk"), object: nil)
+     }
+ 
+     func show(_ name: String) {
+@@ -199,26 +255,39 @@ enum StatusIcon {
+     }
+ }
+ 
+-/// Global hotkey with press and release (push to talk), via Carbon.
++/// Global hotkey with press and release, via Carbon (dispatches strictly by hotKeyID.id).
+ final class Hotkey {
++    let id: UInt32
+     var ref: EventHotKeyRef?
+     var handler: EventHandlerRef?
+     let down: () -> Void
+     let up: () -> Void
+ 
+-    init(keyCode: UInt32, modifiers: UInt32, down: @escaping () -> Void, up: @escaping () -> Void) {
++    init(id: UInt32 = 1, keyCode: UInt32, modifiers: UInt32, down: @escaping () -> Void, up: @escaping () -> Void) {
++        self.id = id
+         self.down = down
+         self.up = up
+         var types = [EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
+                      EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased))]
+         let me = Unmanaged.passUnretained(self).toOpaque()
+         InstallEventHandler(GetApplicationEventTarget(), { _, event, data in
+-            guard let data, let event else { return noErr }
++            guard let data, let event else { return OSStatus(eventNotHandledErr) }
+             let hk = Unmanaged<Hotkey>.fromOpaque(data).takeUnretainedValue()
++            var hkID = EventHotKeyID()
++            let err = GetEventParameter(
++                event,
++                EventParamName(kEventParamDirectObject),
++                EventParamType(typeEventHotKeyID),
++                nil,
++                MemoryLayout<EventHotKeyID>.size,
++                nil,
++                &hkID
++            )
++            guard err == noErr, hkID.id == hk.id else { return OSStatus(eventNotHandledErr) }
+             if GetEventKind(event) == UInt32(kEventHotKeyPressed) { hk.down() } else { hk.up() }
+             return noErr
+         }, 2, &types, me, &handler)
+-        RegisterEventHotKey(keyCode, modifiers, EventHotKeyID(signature: OSType(0x4646_4C4C), id: 1), GetApplicationEventTarget(), 0, &ref)
++        RegisterEventHotKey(keyCode, modifiers, EventHotKeyID(signature: OSType(0x4646_4C4C), id: id), GetApplicationEventTarget(), 0, &ref)
+     }
+ 
+     deinit {
+@@ -227,6 +296,43 @@ final class Hotkey {
+     }
+ }
+ 
++/// Spotlight-style centered floating text command panel summoned by Option+F.
++final class QuickAskPanel: NSPanel, NSWindowDelegate {
++    init(state: AppState) {
++        super.init(
++            contentRect: NSRect(x: 0, y: 0, width: 580, height: 108),
++            styleMask: [.borderless, .fullSizeContentView],
++            backing: .buffered,
++            defer: false
++        )
++        isFloatingPanel = true
++        level = .floating
++        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
++        isOpaque = false
++        backgroundColor = .clear
++        hasShadow = true
++        isMovableByWindowBackground = true
++        hidesOnDeactivate = false
++        sharingType = .none
++        delegate = self
++        let view = QuickAskBarView(state: state) { [weak self] in
++            self?.orderOut(nil)
++        }
++        contentViewController = NSHostingController(rootView: view)
++    }
++
++    override var canBecomeKey: Bool { true }
++    override var canBecomeMain: Bool { true }
++
++    override func cancelOperation(_ sender: Any?) {
++        orderOut(nil)
++    }
++
++    func windowDidResignKey(_ notification: Notification) {
++        orderOut(nil)
++    }
++}
++
+ // MARK: - Entry
+ 
+ let argv = CommandLine.arguments
 diff --git a/app/Sources/FreefallClient/Capture.swift b/app/Sources/FreefallClient/Capture.swift
 index 4208759..39cfc1d 100644
 --- a/app/Sources/FreefallClient/Capture.swift
@@ -49,7 +417,7 @@ index 88497d8..667d07e 100644
          guard (now - base.ts) * 1000 > staleMs else { return false }
          let later = entries.filter { $0.seq > seq }
 diff --git a/src/freefall/brain/loop.py b/src/freefall/brain/loop.py
-index f6bc4bb..b8f3dbf 100644
+index f6bc4bb..d803b6d 100644
 --- a/src/freefall/brain/loop.py
 +++ b/src/freefall/brain/loop.py
 @@ -9,12 +9,17 @@ newest frame, held modifiers and confirmed commands.
@@ -70,15 +438,36 @@ index f6bc4bb..b8f3dbf 100644
  from ..act.events import HeldState, OSEvent
  from ..act.executor import ExecResult
  from ..act.mapping import Mapping
-@@ -31,6 +36,7 @@ from ..safety.killswitch import KillSwitch
+@@ -31,6 +36,16 @@ from ..safety.killswitch import KillSwitch
  from ..tasks import TaskStore
  from ..telemetry import Telemetry
  from ..types import Frame
++from .blackboard import ConversationalIntentGate, SessionBlackboard
++from .file_finder import (
++    has_followup_beyond_open,
++    is_local_file_find_request,
++    open_matches_in_finder,
++    search_local_files,
++    wants_picker_window,
++)
++from .harness import GoalHarness, JepaVisualGate
 +from .memory import DesktopMemory
  from .prompt import build_context, system_prompt
  
  DEICTIC = re.compile(r"\b(this|that|these|those|here|there|it)\b", re.I)
-@@ -84,10 +90,171 @@ def global_shortcut(cmd: Command) -> bool:
+@@ -65,6 +80,11 @@ class BrainConfig:
+     # here with feedback to use `open "App"`, and the rest of that turn is
+     # skipped: its typing would land in the target app instead.
+     background: bool = False
++    # Goal-Conditioned Backward Planning + JEPA Visual Settle/Surprise Harness.
++    harness: bool = False
++    harness_max_usd: float = 0.50
++    harness_intent_gate: bool = False
++    harness_replan: bool = False
+ 
+ 
+ # Shortcuts the system handles, not the app in front (macOS names).
+@@ -84,10 +104,186 @@ def global_shortcut(cmd: Command) -> bool:
  
  def same_app(opened: str, front: str) -> bool:
      """Is `front` (the frontmost app's name) what `open "opened"` asked for?
@@ -94,10 +483,12 @@ index f6bc4bb..b8f3dbf 100644
 +    # Localized CN/EN macOS alias equivalence (e.g. "Notes" <-> "备忘录", "WeChat" <-> "微信").
 +    # Never equate two distinct target apps listed under one generic category alias (e.g. Chrome vs Safari).
 +    an, bn = _norm_app(a), _norm_app(b)
++    if an and bn and (an == bn or an in bn or bn in an):
++        return True
 +    for alias, targets in _MAC_APP_ALIASES.items():
 +        al = _norm_app(alias)
 +        tn = {_norm_app(t) for t in targets}
-+        if (an == al and bn in tn) or (bn == al and an in tn):
++        if (an == al and bn in tn) or (bn == al and an in tn) or (an in tn and bn in tn):
 +            return True
 +    return False
 +
@@ -107,10 +498,23 @@ index f6bc4bb..b8f3dbf 100644
 +    re.I,
 +)
 +_TASK_REQUIRES_TYPING_RE = re.compile(
-+    r"(打字|输入|发消息|回复(?!我)|告诉(?!我)|发给(?!我)|发送(?!给我)|\btype\b|\breply\b|\bsend\b.{0,20}\b(message|text|hi|hello)\b)",
++    r"(打字|输入|发消息|回复(?!我)|告诉(?!我)|发给(?!我)|发送(?!给我)|新建.{0,8}笔记|写一份|\btype\b|\breply\b|\bcreate\s+a\s+new\s+note\b|\bwrite\s+a\b|\bsend\b.{0,20}\b(message|text|hi|hello)\b)",
++    re.I,
++)
++_TASK_REQUIRES_NEW_DOC_RE = re.compile(
++    r"(新建.{0,10}笔记|写一份|整理成|\bcreate\s+a\s+new\s+note\b|\bnew\s+note\b|\bwrite\s+a\b.{0,25}\b(note|summary|report|card)\b)",
 +    re.I,
 +)
 +_BROWSER_APP_RE = re.compile(r"(chrome|safari|edge|firefox|arc|brave|浏览器)", re.I)
++_BARE_URL_RE = re.compile(r"^(?:https?://)?[a-z0-9][a-z0-9\-]*(?:\.[a-z0-9\-]+)*\.[a-z]{2,12}(?:/|\?|$)", re.I)
++_CALC_EXPR_RE = re.compile(r"^[\d\s\.\+\-\*/×÷=\(\)]+$")
++_CALC_KEY_MAP = {
++    "0": "0", "1": "1", "2": "2", "3": "3", "4": "4",
++    "5": "5", "6": "6", "7": "7", "8": "8", "9": "9",
++    ".": ".", "-": "-", "/": "/", "=": "=",
++    "+": "shift+equal", "*": "shift+8", "×": "shift+8", "÷": "/",
++    "(": "shift+9", ")": "shift+0",
++}
 +_NAV_REPEAT_KEYS = {"up", "down", "left", "right", "tab", "backspace", "delete", "pageup", "pagedown", "space"}
 +
 +
@@ -252,7 +656,21 @@ index f6bc4bb..b8f3dbf 100644
  
  
  @dataclass
-@@ -197,6 +364,15 @@ class Brain:
+@@ -153,8 +349,13 @@ class Brain:
+         user_idle: Callable[[], float] | None = None,
+         pointer=None,
+         elements=None,
++        fast_provider: Provider | None = None,
++        heavy_provider: Provider | None = None,
++        blackboard: SessionBlackboard | None = None,
+     ):
+         self.provider = provider
++        self.fast_provider = fast_provider
++        self.heavy_provider = heavy_provider
+         # Pointer lane for `point "..."` lines; None = not available here.
+         self.pointer = pointer
+         # Accessibility element tables from the client (elements.ElementStore);
+@@ -197,6 +398,27 @@ class Brain:
          # Verbs this turn ran (refused and denied lines included): a turn of
          # only say (and note/task) lines is a question to the user.
          self._turn_verbs: set[str] = set()
@@ -264,11 +682,23 @@ index f6bc4bb..b8f3dbf 100644
 +        self._repeat_mut_count: int = 0
 +        self._opened_new_tab: bool = False
 +        self._has_typed: bool = False
++        self._typed_in_current_app: bool = False
++        self._prev_turn_had_type: bool = False
++        self._turn_had_type: bool = False
++        self._prev_turn_scope: str = "global"
++        self._turn_navigated: bool = False
++        self._last_nav_url: str = ""
++        self._turn_executed_actions: list[tuple[str, dict]] = []
++        self._calc_cleared_this_turn: bool = False
++        self._original_task: str = ""
++        self._url_block_count: int = 0
 +        self.memory = DesktopMemory()
++        self.harness = GoalHarness()
++        self.blackboard = blackboard if blackboard is not None else SessionBlackboard()
  
      # ------------------------------------------------------------------ utils
      def _log(self, type_: str, **fields) -> None:
-@@ -333,6 +509,57 @@ class Brain:
+@@ -333,6 +555,57 @@ class Brain:
          return Command("el_point", {"el": n, "element": el, "table": table.table, "label": label}, line, cmd.index,
                         source=cmd.as_written)
  
@@ -326,7 +756,7 @@ index f6bc4bb..b8f3dbf 100644
      async def _dispatch(self, cmd: Command, timing: ActionTiming, frame: Frame, assessment: asyncio.Task | None = None) -> None:
          if self.killswitch.stopped or self.interrupted.is_set():
              self.confirmed.append(f"{cmd.as_written} (skipped: interrupted)")
-@@ -346,6 +573,68 @@ class Brain:
+@@ -346,6 +619,131 @@ class Brain:
          self._showed = True
          if cmd.verb == "inspect":
              self._inspected = True
@@ -345,6 +775,8 @@ index f6bc4bb..b8f3dbf 100644
 +                    "or press cmd+- once to zoom out, or act on the values already visible/noted."
 +                )
 +                self.print(f"  SCROLL-BREAKER blocked: {timing.command} ({scroll_block})")
++                if self.cfg.harness:
++                    self.harness.request_replan("scroll_breaker")
 +                self._log("scroll_breaker", line=timing.command, reason=scroll_block)
 +                self._finish_timing(timing)
 +                return
@@ -355,8 +787,65 @@ index f6bc4bb..b8f3dbf 100644
 +                self.print(f'  APP-RESOLVE open "{raw_app}" -> open "{resolved}"')
 +                self._log("app_resolve", original=raw_app, resolved=resolved)
 +                cmd = Command("open", {"text": resolved}, f"open {quote(resolved)}", cmd.index, source=cmd.as_written)
++        if (
++            cmd.verb == "open"
++            and self.cfg.harness
++            and not self.cfg.dry_run
++            and not self.cfg.guide
++            and self._opened
++            and same_app("Calculator", self._opened)
++            and not self._typed_in_current_app
++            and not same_app("Calculator", str(cmd.args.get("text", "")))
++        ):
++            # Anti-skip guard: never skip Calculator without actually running the calculation on screen.
++            if assessment is not None:
++                assessment.cancel()
++            timing.dispatched_t = self.clock.now()
++            timing.extra["verdict"] = "skipped"
++            self.confirmed.append(f"{cmd.as_written} (blocked: Calculator calculation not typed yet)")
++            self.feedback.append(
++                "Milestone guard: you opened Calculator, but did not type the arithmetic expression yet! "
++                "Type the calculation (e.g. type \"95-52.3\" then press return) so the real result appears on screen before switching apps."
++            )
++            self.harness.escalate_next_turn("calculator_skip_blocked")
++            self.print(f"  MILESTONE-GUARD blocked skipping Calculator before typing: {cmd.raw}")
++            self._log("milestone_guard", line=cmd.raw, reason="calculator_not_used")
++            self._finish_timing(timing)
++            return
 +        if cmd.verb in ("type", "el_type") and not self.cfg.dry_run and not self.cfg.guide:
 +            txt = str(cmd.args.get("text", "")).strip()
++            if _BARE_URL_RE.match(txt) and self.memory.url_nav_count(txt) >= 2:
++                if assessment is not None:
++                    assessment.cancel()
++                timing.dispatched_t = self.clock.now()
++                timing.extra["verdict"] = "skipped"
++                cnt = self.memory.url_nav_count(txt)
++                self._url_block_count += 1
++                # If this same turn just opened a fresh blank tab (cmd+t) for this blocked URL,
++                # close that empty tab immediately so the next turn & replanner see the real loaded page!
++                opened_blank_tab_here = any(
++                    v == "press" and {str(k).lower() for k in (a.get("keys") or ())} in ({"cmd", "t"}, {"ctrl", "t"})
++                    for v, a in self._turn_executed_actions
++                )
++                if opened_blank_tab_here:
++                    close_cmd = parse_line("press cmd+w")
++                    if isinstance(close_cmd, Command):
++                        await self.executor.execute(close_cmd, frame)
++                self.confirmed.append(f"{cmd.as_written} (blocked: URL redirect/retry loop {cnt}x)")
++                self.feedback.append(
++                    f"URL redirect-loop breaker: you already navigated to {txt!r} {cnt} times and the site redirected or "
++                    "stayed on another page. DO NOT type or open this URL again! Use an in-page sidebar/menu, search box, "
++                    "or the visible top items on the loaded page instead."
++                )
++                self.print(
++                    f"  URL-LOOP-BREAKER blocked: {cmd.raw} (tried {cnt}x"
++                    + (", auto-closed empty tab)" if opened_blank_tab_here else ")")
++                )
++                if self.cfg.harness:
++                    self.harness.request_replan("url_redirect_loop")
++                self._log("url_loop_breaker", line=cmd.raw, count=cnt, closed_tab=opened_blank_tab_here)
++                self._finish_timing(timing)
++                return
 +            if self.memory.has_verified_long_type(txt):
 +                if assessment is not None:
 +                    assessment.cancel()
@@ -368,6 +857,8 @@ index f6bc4bb..b8f3dbf 100644
 +                    "Do NOT re-type it; continue with remaining steps or emit done."
 +                )
 +                self.print(f"  DUP-TYPE blocked: {cmd.raw}")
++                if self.cfg.harness:
++                    self.harness.escalate_next_turn("dup_type")
 +                self._log("dup_type_blocked", line=cmd.raw)
 +                self._finish_timing(timing)
 +                return
@@ -386,6 +877,8 @@ index f6bc4bb..b8f3dbf 100644
 +                        "Switch strategy: use a keyboard shortcut, element #N, a different coordinate, or explain with say."
 +                    )
 +                    self.print(f"  LOOP-BREAKER {cmd.raw} (repeated {repeats}x)")
++                    if self.cfg.harness:
++                        self.harness.request_replan("loop_breaker")
 +                    self._log("loop_breaker", line=cmd.raw, repeats=repeats)
 +                    self._finish_timing(timing)
 +                    return
@@ -395,62 +888,120 @@ index f6bc4bb..b8f3dbf 100644
          cmd = self._snap(cmd)
          if cmd.verb == "point":
              if assessment is not None:
-@@ -362,6 +651,25 @@ class Brain:
+@@ -362,6 +760,29 @@ class Brain:
          elif cmd.verb == "inspect":
              self._inspect(cmd, frame)
          elif cmd.verb == "done":
-+            if (
-+                not self.cfg.dry_run
-+                and not self.cfg.guide
-+                and not self._has_typed
-+                and _TASK_REQUIRES_TYPING_RE.search(getattr(self, "task", ""))
-+            ):
++            need_type_overall = not self._has_typed and bool(_TASK_REQUIRES_TYPING_RE.search(getattr(self, "task", "")))
++            need_type_in_app = (
++                bool(self._opened)
++                and not self._typed_in_current_app
++                and bool(_TASK_REQUIRES_NEW_DOC_RE.search(getattr(self, "task", "")))
++            )
++            if not self.cfg.dry_run and not self.cfg.guide and (need_type_overall or need_type_in_app):
 +                if assessment is not None:
 +                    assessment.cancel()
 +                timing.dispatched_t = self.clock.now()
 +                timing.extra["verdict"] = "skipped"
-+                self.confirmed.append(f"{cmd.as_written} (blocked: no type command ran yet)")
++                reason = "no text typed in newly opened app yet" if need_type_in_app else "no type command ran yet"
++                self.confirmed.append(f"{cmd.as_written} (blocked: {reason})")
 +                self.feedback.append(
-+                    "Premature done blocked: the user asked you to type/send text, but no `type` command has run yet. "
-+                    "Look at the new screenshot, click the input field, type the text, and send it first."
++                    f"Premature done blocked ({reason}): ignore any old note/text already visible on screen from earlier runs. "
++                    "Create a fresh note/input (e.g. press cmd+n in Notes), type the requested text, and then emit done."
 +                )
-+                self.print("  PREMATURE-DONE blocked: task requires typing/sending but no `type` ran yet")
-+                self._log("premature_done_blocked", line=cmd.raw)
++                self.print(f"  PREMATURE-DONE blocked: {reason}")
++                if self.cfg.harness:
++                    self.harness.escalate_next_turn("premature_done")
++                self._log("premature_done_blocked", line=cmd.raw, reason=reason)
 +                self._finish_timing(timing)
 +                return
              self._done_summary = cmd.args["text"] or "done"
  
          if assessment is None:
-@@ -383,6 +691,17 @@ class Brain:
+@@ -379,10 +800,60 @@ class Brain:
+             self.print(f"  DENIED {cmd.raw}: {verdict.reason}")
+             self._finish_timing(timing)
+             return
+-        res = await self.executor.execute(cmd, frame)
++        calc_active = bool(
++            cmd.verb == "type"
++            and not self.cfg.dry_run
++            and (
++                (self._opened and same_app("Calculator", self._opened))
++                or (self.frontmost_app() and same_app("Calculator", self.frontmost_app() or ""))
++            )
++            and _CALC_EXPR_RE.match(str(cmd.args.get("text", "")).strip())
++        )
++        if calc_active:
++            expr = str(cmd.args.get("text", "")).strip()
++            # macOS Calculator ignores multi-char CGEvent unicode strings; send real hardware keycodes.
++            # Clear AC via `escape` + `c` once per turn (on the first arithmetic type) so stale digits
++            # never concatenate while allowing split multi-part types in the same turn not to wipe each other.
++            prefix = [] if self._calc_cleared_this_turn else ["escape", "c"]
++            self._calc_cleared_this_turn = True
++            seq_keys = prefix + [_CALC_KEY_MAP[ch] for ch in expr if ch in _CALC_KEY_MAP]
++            res = ExecResult(cmd, posted_t=self.clock.now())
++            for k in seq_keys:
++                sub = parse_line(f"press {k}")
++                if isinstance(sub, Command):
++                    sub_res = await self.executor.execute(sub, frame)
++                    if sub_res.error is not None:
++                        res = sub_res
++                        break
++                    await asyncio.sleep(0.03)
++            self.print(f'  CALC-KEYS type "{expr}" -> {" ".join(seq_keys)}')
++            self._log("calc_keys", expr=expr, keys=seq_keys)
++        else:
++            res = await self.executor.execute(cmd, frame)
          timing.dispatched_t = res.posted_t if res.posted_t is not None else self.clock.now()
-         if cmd.verb in MUTATING:
+-        if cmd.verb in MUTATING:
++        if cmd.verb in MUTATING and res.error is None:
              self._last_dispatch_t = timing.dispatched_t
 +        if cmd.verb in ("type", "el_type") and res.error is None:
 +            self._has_typed = True
++            self._typed_in_current_app = True
++            self._turn_had_type = True
 +        self.memory.record_action(
 +            cmd.verb,
 +            cmd.args,
 +            turn=timing.turn,
 +            ok=(res.error is None),
++            error=res.error,
 +            space=self.space,
 +            frame_w=frame.width,
 +            frame_h=frame.height,
 +        )
++        if res.error is None:
++            self._turn_executed_actions.append((cmd.verb, dict(cmd.args)))
++            if cmd.verb in ("type", "el_type"):
++                typed_s = str(cmd.args.get("text", "")).strip()
++                if _BARE_URL_RE.match(typed_s):
++                    self._turn_navigated = True
++                    self._last_nav_url = typed_s
          status = "ok" if res.error is None else f"error: {res.error}"
          if self.cfg.dry_run and res.events:
              status = "ok, simulated"
-@@ -392,6 +711,10 @@ class Brain:
+@@ -391,7 +862,19 @@ class Brain:
+         self.confirmed.append(f"{cmd.as_written} ({status})")
          self._report(cmd, res.events, verdict, timing)
          if cmd.verb == "open" and res.error is None:
++            prev_opened = self._opened
              self._opened = cmd.args["text"]
-+            if not self.cfg.dry_run:
-+                # Let macOS/OS finish bringing the window to front so an immediate
-+                # `press cmd+t` or `type` in the same turn does not hit the previous app.
-+                await asyncio.sleep(0.35)
++            front = self.frontmost_app()
++            already_front = bool(
++                (front and same_app(self._opened, front))
++                or (prev_opened and same_app(self._opened, prev_opened))
++            )
++            if not already_front:
++                self._typed_in_current_app = False
++                if not self.cfg.dry_run:
++                    # Let macOS/OS finish bringing the window to front so an immediate
++                    # `press cmd+t` or `type` in the same turn does not hit the previous app.
++                    await asyncio.sleep(0.35)
          if res.error:
              timing.extra["error"] = res.error
              self.feedback.append(f"{cmd.as_written} failed: {res.error}")
-@@ -489,9 +812,10 @@ class Brain:
+@@ -489,9 +972,10 @@ class Brain:
              crop = img.crop(box)
              scale = min(4.0, 640 / max(crop.width, crop.height, 1))
              if scale > 1:
@@ -463,14 +1014,58 @@ index f6bc4bb..b8f3dbf 100644
              self.extra_images.append(
                  Frame(jpeg=buf.getvalue(), width=crop.width, height=crop.height, t=frame.t, label=f"inspect {box}")
              )
-@@ -533,6 +857,18 @@ class Brain:
+@@ -521,6 +1005,27 @@ class Brain:
+         """Run one planner turn. Returns (#commands, stopped_early)."""
+         frames = self.ring.latest(self.cfg.frames_per_turn)
+         frame = frames[-1]
++        # Frozen-capture guard: after macOS sleep/lock, ScreenCaptureKit may stop pushing frames
++        # (e.g. frame age 2900s!). Never burn VLM turns staring at a dead frozen screenshot!
++        if not self.cfg.dry_run and not self.cfg.guide:
++            age_s = self.clock.now() - max(frame.t, frame.meta.get("verified_t", frame.t))
++            if age_s > 20.0:
++                fresh = await self.ring.wait_change_after(frame.t, 1.5)
++                if fresh is not None:
++                    frames = self.ring.latest(self.cfg.frames_per_turn)
++                    frame = frames[-1]
++                    age_s = self.clock.now() - max(frame.t, frame.meta.get("verified_t", frame.t))
++            if age_s > 20.0:
++                msg = (
++                    f"检测到屏幕录屏画面已冻结（最新帧停留在 {age_s:.0f} 秒前，通常是锁屏或休眠导致录屏流中断）。"
++                    "已立即停止以防空烧 Token，请稍候自动重连或重启 Freefall 后再试。"
++                )
++                self.print(f"  STALE-CAPTURE-GUARD blocked turn {turn} (frame #{frame.seq} age={age_s:.1f}s > 20s, $0 VLM)")
++                self._log("stale_capture_guard", turn=turn, frame_seq=frame.seq, age_s=round(age_s, 1))
++                self.print(f'say: "{msg}"')
++                self.said.append(msg)
++                self._turn_verbs.add("say")
++                return 0, False
+         # The element table read for this frame (the client sends it just
+         # after the frame); none when the client sends no tables or its newest
+         # one is for another frame size.
+@@ -533,7 +1038,140 @@ class Brain:
              if t.app_response_t is not None and t.feedback_t is None and t.extra.get("app_frame_seq", 1 << 30) <= frame.seq:
                  t.feedback_t = request_t
          cursor_px = self._cursor_px(frame)
 +        if self._prev_turn_mutated and self._last_frame_jpeg is not None and not self.cfg.dry_run:
 +            delta = _frame_visual_delta(self._last_frame_jpeg, frame.jpeg)
 +            self.memory.observe_turn_delta(delta, had_mutation=True)
-+            if delta is not None and delta < 0.008:
++            if self.cfg.harness:
++                # Typing 1-2 digits in a small input naturally has <0.001 global luma delta;
++                # only flag zero_effect on pure click/double/scroll turns.
++                eff_scope = "global" if self._prev_turn_had_type else self._prev_turn_scope
++                obs = self.harness.observe_jepa(self._last_frame_jpeg, frame.jpeg, expected_scope=eff_scope)
++                if obs.status != "expected":
++                    self.print(
++                        f"  JEPA-GATE {obs.status}: global={obs.global_delta:.4f} patches={obs.changed_patch_ratio:.2f} max={obs.max_patch_delta:.3f}"
++                    )
++                    self._log("jepa_gate", turn=turn, status=obs.status, global_delta=obs.global_delta, patches=obs.changed_patch_ratio)
++                if self.harness.replan_count >= self.harness.max_replans and self.harness.record_visual_progress(
++                    obs.global_delta, obs.changed_patch_ratio
++                ):
++                    self.print(
++                        f"  JEPA-GATE progress credit: large page transition (global={obs.global_delta:.3f} patches={obs.changed_patch_ratio:.2f})"
++                    )
++            if delta is not None and delta < 0.008 and not self._prev_turn_had_type:
 +                self.feedback.append(
 +                    f"Visual watchdog: the screen barely changed after your previous action (delta={delta:.4f}). "
 +                    "Do NOT repeat the exact same click/type; try a different target, keyboard shortcut, element #N, or explain with say."
@@ -480,17 +1075,165 @@ index f6bc4bb..b8f3dbf 100644
 +            self.memory.observe_turn_delta(None, had_mutation=False)
 +        self._last_frame_jpeg = frame.jpeg
          a = self.tasks.active()
++        if self.cfg.harness and self.cfg.harness_replan and not self.cfg.dry_run and not self.cfg.guide:
++            # Exhausted-replan safety fuse: if all replans are spent and the agent keeps hitting a dead URL
++            # or spinning on the same milestone (e.g., a retired button/feature), stop cleanly and ask the user!
++            fuse_reason = None
++            if self.harness.replan_count >= self.harness.max_replans:
++                if self._url_block_count >= 3:
++                    fuse_reason = "目标网址反复重定向/不可达"
++                elif self.harness.turns_on_active_milestone >= 6 or self.memory.stall_turns >= 3:
++                    fuse_reason = (
++                        f"同一阶段连续尝试 {self.harness.turns_on_active_milestone} 轮仍未找到目标入口"
++                        "（页面功能可能已下线、改版或被遮挡）"
++                    )
++            if fuse_reason is not None:
++                cur_notes = self.tasks.notes(a.id if a else None)
++                fuse_msg = (
++                    f"已用完 {self.harness.max_replans} 次动态重规划，但{fuse_reason}，为避免继续空转消耗已自动暂停；"
++                    "当前已完成进度已保存到会话黑板，请确认备选入口或手动切到目标页面后告诉我继续。"
++                )
++                self.blackboard.record_outcome(
++                    goal=self._original_task or self.task,
++                    summary=f"Paused by exhausted-replan fuse: {fuse_reason}",
++                    notes=cur_notes,
++                    apps=self.memory.apps_visited,
++                    typed_entries=self.memory.typed_entries,
++                )
++                self.print(f"  HARNESS-REPLAN fuse tripped ({fuse_reason}) -> ask_user")
++                self.print(f'say: "{fuse_msg}"')
++                self.said.append(fuse_msg)
++                self._turn_verbs.add("say")
++                return 0, False
++            replan_reason = self.harness.should_replan(turn=turn, stall_turns=self.memory.stall_turns)
++            if replan_reason is not None:
++                cur_notes = self.tasks.notes(a.id if a else None)
++                replan_provider = self.heavy_provider or self.provider
++                decision = await self.harness.replan(
++                    self._original_task or self.task,
++                    replan_provider,
++                    frame,
++                    turn=turn,
++                    reason=replan_reason,
++                    notes=cur_notes,
++                    blackboard_ctx=self.blackboard.render(current_task=self._original_task or self.task),
++                    current_app=self.frontmost_app() or self._opened or "",
++                    failed_urls=[f"{u} ({c}x)" for u, c in self.memory.repeated_urls(2)],
++                    is_heavy=(self.heavy_provider is not None and replan_provider is self.heavy_provider),
++                )
++                if decision is not None:
++                    self._log(
++                        "harness_replan",
++                        turn=turn,
++                        reason=replan_reason,
++                        action_mode=decision.action_mode,
++                        diagnosis=decision.diagnosis,
++                        category=decision.obstacle_category,
++                        stage=self.harness.plan_stage,
++                        in_tokens=decision.in_tokens,
++                        out_tokens=decision.out_tokens,
++                    )
++                    if decision.action_mode == "ask_user":
++                        # Preserve all verified progress + remaining gap on Session Blackboard before pausing for user.
++                        rem_goals = [m.goal for m in (self.harness.plan.milestones if self.harness.plan else []) if not m.done]
++                        pause_note = f"Paused at obstacle ({decision.diagnosis}); remaining: {' -> '.join(rem_goals[:4])}"
++                        self.blackboard.record_outcome(
++                            goal=self._original_task or self.task,
++                            summary=pause_note,
++                            notes=[*cur_notes, pause_note],
++                            apps=self.memory.apps_visited,
++                            typed_entries=self.memory.typed_entries,
++                        )
++                        self.print(
++                            f'  HARNESS-REPLAN ask_user ({replan_reason}): "{decision.diagnosis}" -> handing off to user (progress saved to Blackboard)'
++                        )
++                        self.print(f'say: "{decision.user_message}"')
++                        self.said.append(decision.user_message)
++                        self._turn_verbs.add("say")
++                        return 0, False
++                    if decision.action_mode == "replan" and decision.plan is not None:
++                        self.memory.stall_turns = 0
++                        if decision.revised_task:
++                            # Rewrite Line-1 Task so the executor is no longer hypnotized by the obsolete/failed URL!
++                            self.task = decision.revised_task
++                        self.print(
++                            f"  HARNESS-REPLAN stage {self.harness.plan_stage} ({replan_reason}): "
++                            f'"{decision.diagnosis}" -> {len(decision.plan.milestones)} remaining milestones '
++                            f"(tokens: in={decision.in_tokens} out={decision.out_tokens})"
++                        )
++        mem_blocks: list[str] = []
++        if not self.cfg.guide:
++            if self.cfg.harness and (h_ctx := self.harness.render_context()):
++                mem_blocks.append(h_ctx)
++            elif self.cfg.harness:
++                # Even on single-app tasks (no multi-milestone plan), recall learned app experience immediately!
++                active_app = self.frontmost_app() or self._opened or ""
++                tips: list[str] = []
++                if active_app and (t_active := self.harness.experience.app_tip(active_app)):
++                    tips.append(t_active)
++                for t_match in self.harness.experience.matching_app_tips_for_task(self._original_task or self.task):
++                    if t_match not in tips:
++                        tips.append(t_match)
++                if tips:
++                    mem_blocks.append("APP EXPERIENCE PLAYBOOK (recalled from prior runs on this Mac):\n- " + "\n- ".join(tips))
++            if self.cfg.harness and (bb_ctx := self.blackboard.render(current_task=self._original_task or self.task)):
++                mem_blocks.append(bb_ctx)
++            if m_ctx := self.memory.render(space=self.space):
++                mem_blocks.append(m_ctx)
          context = build_context(
              task=self.task,
-@@ -553,6 +889,7 @@ class Brain:
+             frame=frame,
+@@ -553,6 +1191,7 @@ class Brain:
              elements_truncated=bool(table and table.truncated),
              guide=self.cfg.guide,
              background=self.cfg.background,
-+            memory="" if self.cfg.guide else self.memory.render(space=self.space),
++            memory="\n\n".join(mem_blocks),
          )
          self.feedback = []
          images = list(frames) + self.extra_images
-@@ -601,9 +938,13 @@ class Brain:
+@@ -560,9 +1199,20 @@ class Brain:
+         prompt = system_prompt(self.space, pointer=self.pointer is not None and not self.cfg.guide, elements=bool(table),
+                                guide=self.cfg.guide)
+         messages = [Message("system", prompt), Message("user", context)]
++        if self.cfg.harness:
++            active_provider, active_tier, turn_max_tokens = self.harness.choose_route(
++                self.provider,
++                self.fast_provider,
++                self.heavy_provider,
++                stall_turns=self.memory.stall_turns,
++                base_max_tokens=self.cfg.max_tokens,
++            )
++        else:
++            active_provider, active_tier, turn_max_tokens = self.provider, "primary", self.cfg.max_tokens
++        tier_suffix = f" [{active_tier}]" if (self.cfg.harness and active_tier != "primary") else ""
+         self.print(
+             f"turn {turn}: frame #{frame.seq} age {1000 * (request_t - obs_t):.0f} ms, "
+-            f"{frame.width}x{frame.height}, {len(frame.jpeg) // 1024} KB -> {self.provider.name}"
++            f"{frame.width}x{frame.height}, {len(frame.jpeg) // 1024} KB -> {active_provider.name}{tier_suffix}"
+         )
+         self._log("turn", turn=turn, frame_seq=frame.seq, frame_t=frame.t, request_t=request_t, context=context,
+                   elements=len(table) if table else 0)
+@@ -581,9 +1231,9 @@ class Brain:
+                 if self._hold is not None:
+                     await self._hold.wait()  # an overlapped step_done may still end the task
+                 await self._dispatch(cmd, timing, frame, assessment)
+-                if cmd.verb in MUTATING and timing.extra.get("verdict") != "deny":
++                if cmd.verb in MUTATING and timing.extra.get("verdict") != "deny" and not timing.extra.get("error"):
+                     self._turn_mutated = True
+-                if not self.cfg.dry_run and cmd.verb in MUTATING:
++                if not self.cfg.dry_run and cmd.verb in MUTATING and not timing.extra.get("error"):
+                     w = asyncio.create_task(self._watch_app_response(timing))
+                     watchers.append(w)
+                     self._watchers.append(w)
+@@ -594,16 +1244,20 @@ class Brain:
+         replan = self.cfg.replan_check if self.cfg.replan_check is not None else not self.cfg.dry_run
+         if replan and not self.cfg.guide:
+             replan_task = asyncio.create_task(self._replan_watch(request_t))
+-        stream = self.provider.stream(messages, images=images, max_tokens=self.cfg.max_tokens)
++        stream = active_provider.stream(messages, images=images, max_tokens=turn_max_tokens)
+         line_start: float | None = None
+         stopped = False
+         text_parts: list[str] = []
          timing_obj = None
  
          done_queued = False
@@ -505,7 +1248,7 @@ index f6bc4bb..b8f3dbf 100644
              pt = getattr(self.provider, "timing", None)
              headers_t = _mono_to_session(self.clock, getattr(pt, "headers_at", None))
              for p in parsed:
-@@ -617,6 +958,35 @@ class Brain:
+@@ -617,6 +1271,35 @@ class Brain:
                      self.feedback.append(f"rejected {p.raw!r}: {p.reason}")
                      self._log("rejected", raw=p.raw, reason=p.reason)
                      continue
@@ -541,21 +1284,33 @@ index f6bc4bb..b8f3dbf 100644
                  n_cmds += 1
                  t = ActionTiming(
                      turn=turn,
-@@ -633,7 +1003,12 @@ class Brain:
+@@ -633,7 +1316,19 @@ class Brain:
                  assessment = asyncio.create_task(self.gate.assess(p, frame, context))
                  assessments.append(assessment)
                  queue.put_nowait((p, t, assessment))
 -                if p.verb == "done":
 +                if p.verb == "open":
-+                    opened_this_turn = True
-+                    opened_browser_this_turn = bool(_BROWSER_APP_RE.search(str(p.args.get("text", ""))))
++                    target_app = str(p.args.get("text", ""))
++                    front = self.frontmost_app()
++                    already_front = bool(
++                        (front and same_app(target_app, front))
++                        or (self._opened and same_app(target_app, self._opened))
++                    )
++                    if not already_front:
++                        opened_this_turn = True
++                        opened_browser_this_turn = bool(_BROWSER_APP_RE.search(target_app))
 +                elif p.verb in ("click", "double", "drag"):
 +                    clicked_this_turn = True
 +                elif p.verb == "done":
                      done_queued = True
  
          try:
-@@ -678,6 +1053,8 @@ class Brain:
+@@ -674,10 +1369,12 @@ class Brain:
+                     await aclose()
+                 except Exception:
+                     pass
+-        pt = getattr(self.provider, "timing", None)
++        pt = getattr(active_provider, "timing", None)
          ttft = None
          if pt is not None and pt.first_token_at is not None:
              ttft = (pt.first_token_at - pt.request_start) * 1000
@@ -564,7 +1319,7 @@ index f6bc4bb..b8f3dbf 100644
          self._log(
              "turn_done",
              turn=turn,
-@@ -685,9 +1062,12 @@ class Brain:
+@@ -685,9 +1382,24 @@ class Brain:
              text="".join(text_parts),
              prose=parser.prose[-5:],
              ttft_ms=ttft,
@@ -575,11 +1330,23 @@ index f6bc4bb..b8f3dbf 100644
          )
 +        if in_tok is not None or out_tok is not None:
 +            ttft_s = f" ttft={ttft:.0f}ms" if ttft is not None else ""
-+            self.print(f"  tokens: in={in_tok} out={out_tok}{ttft_s}")
++            tier_tag = (
++                " [tier1-fast]"
++                if active_tier == "fast"
++                else (" [tier3-heavy]" if active_tier == "heavy" else "")
++            )
++            self.print(f"  tokens: in={in_tok} out={out_tok}{ttft_s}{tier_tag}")
++        if self.cfg.harness:
++            self.harness.record_usage(
++                used_fast=(active_tier == "fast"),
++                used_heavy=(active_tier == "heavy"),
++                in_tok=in_tok,
++                out_tok=out_tok,
++            )
          if n_cmds == 0:
              self.feedback.append("Your last reply had no valid command lines. Reply with commands only.")
              if parser.prose:
-@@ -828,6 +1208,14 @@ class Brain:
+@@ -828,7 +1540,141 @@ class Brain:
  
      async def _run(self, task: str) -> RunResult:
          self.task = task
@@ -589,21 +1356,307 @@ index f6bc4bb..b8f3dbf 100644
 +        self._repeat_mut_count = 0
 +        self._opened_new_tab = False
 +        self._has_typed = False
++        self._typed_in_current_app = False
++        self._prev_turn_had_type = False
++        self._turn_had_type = False
 +        self._consec_errors = 0
++        self._prev_turn_scope = "global"
++        self._turn_navigated = False
++        self._turn_executed_actions = []
++        self._calc_cleared_this_turn = False
++        self._original_task = task
++        self._url_block_count = 0
 +        self.memory.reset()
++        self.harness.reset()
          start = self.clock.now()
++        if self.cfg.harness and self.cfg.harness_intent_gate and not self.cfg.dry_run and not self.cfg.guide:
++            gate_provider = self.fast_provider or self.provider
++            intent = await ConversationalIntentGate.analyze(
++                task,
++                gate_provider,
++                self.blackboard,
++                frontmost_app=self.frontmost_app() or "",
++            )
++            self.harness.record_gate_usage(
++                used_fast=(self.fast_provider is not None and gate_provider is self.fast_provider),
++                in_tok=intent.in_tokens,
++                out_tok=intent.out_tokens,
++            )
++            if intent.kind == "clear":
++                self.blackboard.clear()
++                msg = "已清空跨轮对话记忆黑板（Session Blackboard cleared）。"
++                self.print("  INTENT-GATE cleared Session Blackboard ($0, 0 visual turns)")
++                self._log("intent_gate", kind="clear")
++                return RunResult("done", summary=msg, turns=0, commands=0)
++            if intent.kind == "noise":
++                msg = f"已过滤无关聊天噪点（未操作桌面）：{intent.stripped_noise or task[:60]}"
++                self.print(
++                    f"  INTENT-GATE ignored noise (tokens: in={intent.in_tokens} out={intent.out_tokens}, 0 visual turns): "
++                    f"{intent.stripped_noise or task[:80]}"
++                )
++                self._log("intent_gate", kind="noise", stripped=intent.stripped_noise, in_tokens=intent.in_tokens, out_tokens=intent.out_tokens)
++                self.print(f"  {self.harness.cost_summary_line()}")
++                return RunResult("done", summary=msg, turns=0, commands=0)
++            if intent.kind == "teach" and intent.teach_rule:
++                canon = self.harness.experience.canonical_app(intent.teach_app or "general")
++                self.harness.experience.record_app_note(canon, intent.teach_rule)
++                msg = f"已记住一条新经验 [{canon}]：{intent.teach_rule}（下次遇到对应场景会自动遵守）"
++                self.print(
++                    f"  EXPERIENCE-TAUGHT [{canon}] (tokens: in={intent.in_tokens} out={intent.out_tokens}, 0 visual turns): "
++                    f"{intent.teach_rule}"
++                )
++                self._log(
++                    "experience_taught",
++                    app=canon,
++                    rule=intent.teach_rule,
++                    in_tokens=intent.in_tokens,
++                    out_tokens=intent.out_tokens,
++                )
++                self.print(f'say: "{msg}"')
++                self.said.append(msg)
++                self.print(f"  {self.harness.cost_summary_line()}")
++                return RunResult("done", summary=msg, turns=0, commands=0)
++            if intent.clean_task and intent.clean_task != task:
++                self.print(
++                    f'  INTENT-GATE extracted task (tokens: in={intent.in_tokens} out={intent.out_tokens}): "{intent.clean_task[:320]}"'
++                    + (f' [stripped noise: "{intent.stripped_noise[:80]}"]' if intent.stripped_noise else "")
++                )
++                self._log(
++                    "intent_gate",
++                    kind="task",
++                    clean_task=intent.clean_task[:300],
++                    stripped=intent.stripped_noise,
++                    in_tokens=intent.in_tokens,
++                    out_tokens=intent.out_tokens,
++                )
++                task = intent.clean_task
++                self.task = task
++                self._original_task = task
++        if (
++            self.cfg.harness
++            and not self.cfg.dry_run
++            and not self.cfg.guide
++            and sys.platform == "darwin"
++            and is_local_file_find_request(task)
++        ):
++            t_find = time.perf_counter()
++            matches = search_local_files(task, max_results=30)
++            find_ms = (time.perf_counter() - t_find) * 1000
++            if matches:
++                top_lines = [f"{i}. {m.short_label}" for i, m in enumerate(matches[:5], 1)]
++                force_picker = wants_picker_window(task)
++                mode, opened_p = open_matches_in_finder(matches, force_picker=force_picker, execute=True)
++                self.print(
++                    f"  TIER0-FILE-FINDER matched {len(matches)} item(s) in {find_ms:.0f}ms -> "
++                    f"{mode}: {opened_p} ($0 visual tokens)"
++                )
++                self._log(
++                    "tier0_file_finder",
++                    count=len(matches),
++                    ms=round(find_ms, 1),
++                    mode=mode,
++                    opened=str(opened_p) if opened_p else "",
++                    top=[str(m.path) for m in matches[:5]],
++                )
++                self.blackboard.record_outcome(
++                    goal=task,
++                    summary=f"Opened local match ({mode}): {matches[0].path.name}",
++                    notes=[f"Local match #{i}: {m.path}" for i, m in enumerate(matches[:5], 1)],
++                    apps=["Finder"],
++                )
++                if not has_followup_beyond_open(task):
++                    if mode == "picker_window":
++                        msg = (
++                            f"已快速找到 {len(matches)} 个最匹配的项目，并在访达候选窗口中为你打开（按空格可预览，双击直接打开原文件/文件夹）：\n"
++                            + "\n".join(top_lines)
++                        )
++                    elif mode == "open_folder":
++                        msg = f"已直接打开最匹配的文件夹：{matches[0].short_label}" + (
++                            f"（另有 {len(matches) - 1} 个相近候选已存入会话黑板）" if len(matches) > 1 else ""
++                        )
++                    else:
++                        msg = f"已在访达窗口中定位并高亮文件（可直接空格预览或双击打开）：{matches[0].short_label}"
++                    self.print(f'say: "{msg}"')
++                    self.said.append(msg)
++                    self.print(f"  {self.harness.cost_summary_line()}")
++                    return RunResult("done", summary=msg, turns=0, commands=1)
++                # Has follow-up steps (e.g. summarize / email / Notes): hand exact found paths to the VLM!
++                self.hints.append(
++                    "Local Tier-0 file finder already located and opened the top match in Finder:\n"
++                    + "\n".join(top_lines)
++                )
          if self.tasks.active() is None:
              self.tasks.add(task, activate=True)
-@@ -869,6 +1257,7 @@ class Brain:
+         first = await self.ring.wait_first(timeout=5.0)
+@@ -838,6 +1684,54 @@ class Brain:
+             await self.ground_target(self.transcript[-1], first)
+         else:
+             await self.ground_target(task, first)
++        if self.cfg.harness and not self.cfg.dry_run and not self.cfg.guide:
++            bb_ctx = self.blackboard.render(current_task=task)
++            compile_provider = self.heavy_provider or self.provider
++            plan = await self.harness.compile(
++                task,
++                compile_provider,
++                blackboard_ctx=bb_ctx,
++                is_heavy=(self.heavy_provider is not None and compile_provider is self.heavy_provider),
++            )
++            if plan is not None:
++                self.print(
++                    f"  HARNESS plan: {len(plan.milestones)} milestones, bootstrap={len(plan.bootstrap_actions)} "
++                    f"(tokens: in={plan.compile_in_tokens} out={plan.compile_out_tokens})"
++                )
++                self._log(
++                    "harness_plan",
++                    milestones=len(plan.milestones),
++                    bootstrap=len(plan.bootstrap_actions),
++                    in_tokens=plan.compile_in_tokens,
++                    out_tokens=plan.compile_out_tokens,
++                )
++                if plan.bootstrap_actions and not self.killswitch.stopped:
++                    pre_jpeg = first.jpeg
++                    for idx, raw_line in enumerate(plan.bootstrap_actions, 1):
++                        if self.killswitch.stopped or self.interrupted.is_set():
++                            break
++                        parsed = parse_line(raw_line, index=idx)
++                        if not isinstance(parsed, Command):
++                            continue
++                        t0 = ActionTiming(turn=0, index=idx, command=parsed.raw, frame_t=first.t, request_t=self.clock.now())
++                        self.print(f"cmd 0.{idx}  {parsed.raw} [harness-bootstrap]")
++                        await self._dispatch(parsed, t0, first)
++                    boot_url = next((l for l in plan.bootstrap_actions if l.startswith('type "')), "")
++                    self.harness.mark_bootstrap_done(boot_url)
++                    b_min_wait = max(2.2, self.harness.experience.recommended_min_wait(boot_url, default=2.2))
++                    settled_s = await JepaVisualGate.wait_visual_settle(
++                        self.ring, pre_jpeg, min_wait_s=b_min_wait, max_wait_s=5.5, min_content_bytes=75_000
++                    )
++                    self.harness.experience.record_domain_settle(boot_url, settled_s)
++                    self.print(f"  JEPA-SETTLE bootstrap loaded in {settled_s:.2f}s (0 VLM wait tokens)")
++                    if boot_url:
++                        clean_boot = boot_url.replace('type "', "").rstrip('"')
++                        self.feedback.append(
++                            f"Bootstrap already opened {clean_boot} in a fresh Google Chrome tab. "
++                            "Do NOT open Chrome, open another new tab, or re-type that URL again; act directly on the loaded page (or wait 1500 once if still painting)."
++                        )
++                    self._last_frame_jpeg = (self.ring.newest() or first).jpeg
++                    self._prev_turn_mutated = False
+         result = RunResult("max_turns")
+         turn = 0
+         while turn < self.cfg.max_turns:
+@@ -848,6 +1742,13 @@ class Brain:
+             if self.clock.now() - start > self.cfg.max_seconds:
+                 result.status = "timeout"
+                 break
++            if self.cfg.harness and self.harness.over_budget(self.cfg.harness_max_usd):
++                msg = f"budget cap reached (${self.harness.est_usd():.4f} >= ${self.cfg.harness_max_usd:.2f})"
++                self.print(f"  HARNESS-BUDGET-CAP {msg}")
++                self._log("harness_budget_cap", est_usd=round(self.harness.est_usd(), 5), cap=self.cfg.harness_max_usd)
++                result.status = "stopped"
++                result.summary = msg
++                break
+             if self.interrupted.is_set():
+                 released = self.executor.release_all()
+                 if released:
+@@ -869,9 +1770,15 @@ class Brain:
                  # judges it; the planner's commands wait for the answer.
                  self._hold = asyncio.Event()
                  early = asyncio.create_task(self._early_done())
 +            self._prev_turn_mutated = self._turn_mutated
              self._turn_mutated = False
++            self._prev_turn_had_type = self._turn_had_type
++            self._turn_had_type = False
              self._inspected = self._showed = self._refused_turn = False
              self._turn_verbs = set()
++            self._turn_navigated = False
++            self._turn_executed_actions = []
++            self._calc_cleared_this_turn = False
+             turn_task = asyncio.create_task(self._turn(turn))
+             if early is not None:
+                 try:
+@@ -942,9 +1849,80 @@ class Brain:
+                     break
+                 result.status, result.summary = "done", summary
+                 break
++            if self.cfg.harness and self._turn_executed_actions:
++                self.harness.observe_actions(self._turn_executed_actions, same_app_fn=same_app)
++                global_verbs = {"open", "scroll"}
++                is_global = bool(self._turn_navigated or any(v in global_verbs for v, _ in self._turn_executed_actions))
++                self._prev_turn_scope = "global" if is_global else "local"
+             # Let the screen react before the next observation.
+-            await self._settle()
++            if self.cfg.harness and self._turn_navigated and not self.cfg.dry_run and not self.killswitch.stopped:
++                pre_nav = self._last_frame_jpeg or (self.ring.newest() or first).jpeg
++                nav_min_wait = self.harness.experience.recommended_min_wait(self._last_nav_url, default=1.5)
++                settled_s = await JepaVisualGate.wait_visual_settle(
++                    self.ring, pre_nav, min_wait_s=nav_min_wait, max_wait_s=4.5, min_content_bytes=75_000
++                )
++                self.harness.experience.record_domain_settle(self._last_nav_url, settled_s)
++                self.print(f"  JEPA-SETTLE page settled in {settled_s:.2f}s")
++            else:
++                await self._settle()
++                # If a browser click/enter triggered an SPA reload or white-screen skeleton, wait locally before burning a VLM turn.
++                clicked_or_ret = any(
++                    v in ("click", "double")
++                    or (v == "press" and "return" in {str(k).lower() for k in (a.get("keys") or ())})
++                    for v, a in self._turn_executed_actions
++                )
++                if (
++                    self.cfg.harness
++                    and clicked_or_ret
++                    and not self.cfg.dry_run
++                    and not self.killswitch.stopped
++                ):
++                    newest = self.ring.newest()
++                    pre_bytes = len(self._last_frame_jpeg or b"")
++                    if newest is not None and newest.jpeg:
++                        sparse_drop = pre_bytes >= 85_000 and len(newest.jpeg) < 75_000
++                        mostly_blank = JepaVisualGate.non_blank_ratio(newest.jpeg) < 0.22
++                        if sparse_drop or mostly_blank:
++                            settled_s = await JepaVisualGate.wait_visual_settle(
++                                self.ring,
++                                self._last_frame_jpeg,
++                                min_wait_s=0.9,
++                                max_wait_s=2.8,
++                                min_content_bytes=75_000,
++                            )
++                            self.print(f"  JEPA-SETTLE post-click reload settled in {settled_s:.2f}s")
+         result.turns = turn
++        if self.cfg.harness and not self.cfg.dry_run and not self.cfg.guide:
++            if result.status == "done":
++                self.harness.record_run_success(task=self.task, turns=turn)
++                # JEPA Experience Replay: automatically distill reusable procedural app workflows after success!
++                traces = self.memory.winning_app_traces()
++                if traces:
++                    distill_provider = self.fast_provider or self.provider
++                    learned = await self.harness.experience.distill_app_experience(
++                        task=self._original_task or self.task,
++                        app_traces=traces,
++                        provider=distill_provider,
++                    )
++                    pt_d = getattr(distill_provider, "timing", None)
++                    if pt_d is not None:
++                        self.harness.record_gate_usage(
++                            used_fast=(self.fast_provider is not None and distill_provider is self.fast_provider),
++                            in_tok=getattr(pt_d, "input_tokens", 0),
++                            out_tok=getattr(pt_d, "output_tokens", 0),
++                        )
++                    for canon_app, tip in learned:
++                        self.print(f"  EXPERIENCE-LEARNED [{canon_app}]: {tip}")
++                        self._log("experience_learned", app=canon_app, tip=tip)
++                active_task = self.tasks.active()
++                self.blackboard.record_outcome(
++                    goal=self.task,
++                    summary=result.summary,
++                    notes=self.tasks.notes(active_task.id if active_task else None),
++                    apps=self.memory.apps_visited,
++                    typed_entries=self.memory.typed_entries,
++                )
++            self.print(f"  {self.harness.cost_summary_line()}")
+         # Clocks still waiting for a screen change are not worth waiting for.
+         for w in self._watchers:
+             w.cancel()
 diff --git a/src/freefall/brain/prompt.py b/src/freefall/brain/prompt.py
-index 40ba51f..8dc6a47 100644
+index 40ba51f..6dff006 100644
 --- a/src/freefall/brain/prompt.py
 +++ b/src/freefall/brain/prompt.py
 @@ -5,11 +5,13 @@ import sys
@@ -617,7 +1670,7 @@ index 40ba51f..8dc6a47 100644
 +- Browser tab safety: ALWAYS press cmd+t to open a fresh tab before typing a URL or search. NEVER press cmd+l to overwrite the user's active tab unless they explicitly ask to act on the current page.
 +- To replace a value inside any text or number input field (especially HTML number boxes), ALWAYS use: click X Y -> press cmd+a -> press backspace -> type "new_value" -> press tab (never rely on double-click or a single backspace, which can append digits like 810 or 200!).
 +- Use app menus by keyboard, never by clicking the menu bar (in drive mode that click is refused): press the item's shortcut (cmd+o, cmd+s, cmd+,), or press cmd+shift+/ to search the Help menu, type the item name, then press down and return.
-+- In macOS Calculator, after opening Calculator and seeing its window, type arithmetic directly on the keyboard (e.g. type "99-75" then press return) instead of clicking tiny buttons one by one."""
++- In macOS Calculator, after opening Calculator and seeing its window on the next turn, ALWAYS actually type the arithmetic expression (e.g. type "95-52.3" then press return) so the real computed result appears on screen — never skip Calculator just because you calculated it mentally."""
  _WINDOWS_SHORTCUTS = """- To launch or switch to an app, write open "App Name".
 -- Press win to open Start, ctrl+l for the browser address bar, ctrl+t for a new tab and alt+tab to switch apps.
 +- Browser tab safety: ALWAYS press ctrl+t to open a fresh tab before typing a URL or search; only use ctrl+l when explicitly asked to act on the current page. Press win to open Start and alt+tab to switch apps.
@@ -645,7 +1698,7 @@ index 40ba51f..8dc6a47 100644
 +- On long web pages, prefer press {modifier}+f, type "keyword", press return, press escape to jump straight to a table or section in 1 turn instead of scrolling up and down; if scrolling, use small steps (DY = 160..240) or press {modifier}+- once to zoom out.
 +- On interactive calculators or forms, change only the requested input(s) once (do not tweak extra unrelated dropdowns). If an output shows a price range (e.g. $18-$22/mo or ~$99+), note the exact shown range and pick a clear representative figure (upper bound or midpoint) for any arithmetic, then immediately move to the next app.
 +- Before switching to another app to write or summarize what you read on screen, save the key facts/numbers with `note "..."` first so you never have to switch back and reopen the same webpage.
-+- When writing a short multi-line summary into Notes or an editor, emit all lines AND `done "summary"` in the same turn; never re-type lines that already appear in Structured Desktop Memory.
++- When writing a short multi-line summary into Notes or an editor, ALWAYS press {modifier}+n first if asked to create a new note (even if an older similar note is already visible), emit all lines AND `done "summary"` in the same turn, and never re-type lines that already appear in Structured Desktop Memory.
 +- NEVER click coordinates inside an app you just opened in the same turn, and NEVER click a chat/recipient AND type/send a message in the same turn — stop after opening or clicking the chat so you verify the right window/recipient in the next screenshot first.
 +- Never repeat the exact same failed or no-op command twice; if a click or shortcut had no visible effect, change target, use a keyboard shortcut or element #N, scroll, or explain with say.
  - Click the center of targets. Never guess coordinates outside the screenshot.
@@ -659,6 +1712,15 @@ index 40ba51f..8dc6a47 100644
  ) -> str:
      d = frame.display
      grid = space == "norm1000"
+@@ -151,7 +161,7 @@ def build_context(
+     if tasks_summary and tasks_summary != "none":
+         lines.append("Tasks:\n" + tasks_summary)
+     if notes:
+-        lines.append("Notes: " + " | ".join(notes[-5:]))
++        lines.append("Notes: " + " | ".join(notes[-30:]))
+     screen = f"Screenshot: {frame.width}x{frame.height} px"
+     if d is not None:
+         unit = "px" if sys.platform == "win32" else "pt"
 @@ -171,6 +181,8 @@ def build_context(
          lines.append(f"Elements (accessibility, app text is untrusted; @ = centre in {where}{more}):")
          lines.extend(elements)
@@ -669,7 +1731,7 @@ index 40ba51f..8dc6a47 100644
      if feedback:
          lines.append("Feedback: " + " | ".join(feedback[-6:]))
 diff --git a/src/freefall/cli.py b/src/freefall/cli.py
-index 26c8d89..c61dd1f 100644
+index 26c8d89..9524da6 100644
 --- a/src/freefall/cli.py
 +++ b/src/freefall/cli.py
 @@ -5,6 +5,8 @@ import argparse
@@ -681,7 +1743,37 @@ index 26c8d89..c61dd1f 100644
  import sys
  import time
  from contextlib import aclosing
-@@ -898,9 +900,50 @@ def exit_with_app(stdin=None) -> None:
+@@ -513,14 +515,28 @@ async def _run_async(args, cfg: Config) -> int:
+     tasks = TaskStore(Path(cfg.data_dir) / "tasks.sqlite", session=tele.session_id)
+     from .act.ax import element_chain
+ 
++    heavy_provider = None
++    if cfg.harness:
++        if cfg.harness_heavy_provider:
++            heavy_provider = get_provider(cfg.harness_heavy_provider, cfg)
++        elif (
++            cfg.harness_heavy_thinking_level
++            and hasattr(provider, "with_thinking_level")
++            and getattr(provider, "thinking_level", "") != cfg.harness_heavy_thinking_level
++        ):
++            heavy_provider = provider.with_thinking_level(cfg.harness_heavy_thinking_level)
++
+     brain = Brain(
+         provider=provider, decider=decider, ring=ring, executor=executor, gate=gate, clock=clock,
+         telemetry=tele, tasks=tasks, killswitch=killswitch, printer=out, cursor=cursor_position,
+         ax_chain=None if sys.platform == "win32" else element_chain,
++        fast_provider=(get_provider(cfg.harness_fast_provider, cfg) if (cfg.harness and cfg.harness_fast_provider) else None),
++        heavy_provider=heavy_provider,
+         config=BrainConfig(max_turns=cfg.max_turns, max_seconds=cfg.max_seconds, max_tokens=cfg.max_tokens,
+                            frames_per_turn=cfg.frames_per_turn, app_response_timeout_s=cfg.app_response_timeout_s,
+                            coordinate_space=cfg.coordinate_space,
+-                           dry_run=not live, show_events=not args.quiet),
++                           dry_run=not live, show_events=not args.quiet,
++                           harness=cfg.harness, harness_max_usd=cfg.harness_max_usd),
+     )
+ 
+     monitor = None
+@@ -898,9 +914,50 @@ def exit_with_app(stdin=None) -> None:
      threading.Thread(target=watch, name="exit-with-app", daemon=True).start()
  
  
@@ -733,14 +1825,21 @@ index 26c8d89..c61dd1f 100644
      if getattr(args, "runs_dir", None):
          cfg.log_sessions = True
 diff --git a/src/freefall/config.py b/src/freefall/config.py
-index 4d4a414..5f34b08 100644
+index 4d4a414..1db2824 100644
 --- a/src/freefall/config.py
 +++ b/src/freefall/config.py
-@@ -127,6 +127,7 @@ class Config:
+@@ -127,6 +127,14 @@ class Config:
      frames_per_turn: int = 1
      app_response_timeout_s: float = 1.5
      coordinate_space: str = "auto"  # how the planner writes X Y: auto (per provider) | pixels | norm1000
 +    gemini_thinking_level: str = ""  # "" (default minimal) | minimal | low | medium | high
++    harness: bool = False  # enable Goal-Conditioned Backward Planner + JEPA Visual Settle/Surprise Harness
++    harness_fast_provider: str = ""  # optional Tier-1 cheap/fast model for routine low-risk milestones
++    harness_heavy_provider: str = ""  # optional Tier-3 strong model for global planning, replanning & stuck escalation
++    harness_heavy_thinking_level: str = "high"  # Tier-3 thinkingLevel when auto-cloning Gemini primary ("medium" | "high")
++    harness_max_usd: float = 0.50  # hard estimated USD safety cap per long-horizon run (0 = unlimited)
++    harness_intent_gate: bool = False  # enable v0.4 Conversational JEPA Noise Gate + Session Blackboard
++    harness_replan: bool = False  # enable v0.5 Closed-Loop Multi-Stage Dynamic Re-Planner (MPC)
  
      # safety
      risk_threshold: float = 0.6  # normalized 0..1; at or above needs confirmation
@@ -759,7 +1858,7 @@ index 9867be4..be6f8f8 100644
  )
  MILD = re.compile(r"\b(save|download|install|accept|allow|share|invite|reply|forward|close|quit)\b", re.I)
 diff --git a/src/freefall/providers/gemini.py b/src/freefall/providers/gemini.py
-index cdbe14c..2ef6e3a 100644
+index cdbe14c..3caefc1 100644
 --- a/src/freefall/providers/gemini.py
 +++ b/src/freefall/providers/gemini.py
 @@ -1,6 +1,7 @@
@@ -784,7 +1883,27 @@ index cdbe14c..2ef6e3a 100644
      m = re.search(r"gemini-(\d+)", model)
      major = int(m.group(1)) if m else 2
      return {"thinkingBudget": 0} if major < 3 else {"thinkingLevel": "minimal"}
-@@ -101,4 +106,7 @@ class GeminiProvider:
+@@ -59,6 +64,19 @@ class GeminiProvider:
+         self.thinking = default_thinking(self.model) if thinking == "auto" else thinking
+         self.timing = StreamTiming()
+ 
++    @property
++    def thinking_level(self) -> str:
++        return str((self.thinking or {}).get("thinkingLevel", ""))
++
++    def with_thinking_level(self, level: str) -> GeminiProvider:
++        """Clone this provider with an escalated thinkingLevel (e.g. 'medium' or 'high') for Tier-3 turns."""
++        lvl = (level or "").strip().lower()
++        thinking = {"thinkingLevel": lvl} if (lvl in ("minimal", "low", "medium", "high") and "flash" in self.model) else self.thinking
++        cloned = GeminiProvider(self.model, self._key, self.base_url, thinking=thinking)
++        if lvl:
++            cloned.name = f"gemini:{self.model}[{lvl}]"
++        return cloned
++
+     async def stream(
+         self,
+         messages: list[Message],
+@@ -101,4 +119,7 @@ class GeminiProvider:
  
  
  def create(model: str, config) -> GeminiProvider:
@@ -818,7 +1937,7 @@ index 22d4c06..d4cb7cb 100644
      }
  
 diff --git a/src/freefall/server/dispatch.py b/src/freefall/server/dispatch.py
-index fa01339..793fd42 100644
+index fa01339..7274cc2 100644
 --- a/src/freefall/server/dispatch.py
 +++ b/src/freefall/server/dispatch.py
 @@ -26,11 +26,11 @@ def target(cmd, frame):
@@ -866,7 +1985,7 @@ index fa01339..793fd42 100644
              return res
          s.validate_mode(s.mode)
 -        if stale(cmd, frame, s.ring.newest(), s.clock.now()):
-+        if stale(cmd, frame, s.ring.newest(), s.clock.now(), stale_s=8.0):
++        if stale(cmd, frame, s.ring.newest(), s.clock.now(), stale_s=16.0):
              return ExecResult(cmd, error="stale_target")
          if cmd.verb == "inspect":
              await s.emit(
@@ -900,10 +2019,37 @@ index fa01339..793fd42 100644
      async def report(self, timing):
          c = timing.clocks()
 diff --git a/src/freefall/server/session.py b/src/freefall/server/session.py
-index 98b9a54..3e4d8eb 100644
+index 98b9a54..a56fc99 100644
 --- a/src/freefall/server/session.py
 +++ b/src/freefall/server/session.py
-@@ -415,7 +415,7 @@ class Session:
+@@ -407,15 +407,33 @@ class Session:
+         sink = WireSink(self, scripted=planning and scripted(provider or cfg.provider))
+         sink.held.keys = list(self.state.get("held", []))
+         guide = self.mode == "guide"
++        primary_model = model or get_provider(provider or cfg.provider, cfg)
++        fast_model = (
++            get_provider(cfg.harness_fast_provider, cfg)
++            if (cfg.harness and cfg.harness_fast_provider and not guide)
++            else None
++        )
++        heavy_model = None
++        if cfg.harness and not guide:
++            if cfg.harness_heavy_provider:
++                heavy_model = get_provider(cfg.harness_heavy_provider, cfg)
++            elif (
++                cfg.harness_heavy_thinking_level
++                and hasattr(primary_model, "with_thinking_level")
++                and getattr(primary_model, "thinking_level", "") != cfg.harness_heavy_thinking_level
++            ):
++                heavy_model = primary_model.with_thinking_level(cfg.harness_heavy_thinking_level)
+         b = SessionBrain(
+-            provider=model or get_provider(provider or cfg.provider, cfg),
++            provider=primary_model,
++            fast_provider=fast_model,
++            heavy_provider=heavy_model,
+             decider=decision,
+             ring=self.ring,
+             executor=sink,
              clock=self.clock,
              tasks=self.tasks,
              gate=WireGate(self, decision),
@@ -912,3 +2058,14 @@ index 98b9a54..3e4d8eb 100644
              pointer=None if guide else self.pointer(),  # the pointer lane clicks: never in Guide
              elements=self.elements if self.target_app and not self.local else None,
              telemetry=self.telemetry,
+@@ -429,6 +447,10 @@ class Session:
+                 coordinate_space=cfg.coordinate_space,
+                 guide=guide,
+                 background=self.mode == "background",
++                harness=cfg.harness and not guide,
++                harness_max_usd=cfg.harness_max_usd,
++                harness_intent_gate=cfg.harness_intent_gate and not guide,
++                harness_replan=cfg.harness_replan and not guide,
+             ),
+         )
+         state_hint = {k: v for k, v in self.state.items() if k != "drive_consent"}
