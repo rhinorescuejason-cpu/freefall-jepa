@@ -22,7 +22,7 @@ fi
 echo "==> Checking patch compatibility on $TARGET ..."
 git -C "$TARGET" apply --check "$PATCH"
 
-echo "==> Applying Freefall-JEPA v0.9 Goal-JEPA Harness patch ..."
+echo "==> Applying Freefall-JEPA v0.9.1 Goal-JEPA Harness patch ..."
 git -C "$TARGET" apply "$PATCH"
 for mod in "${BRAIN_MODULES[@]}"; do
   cp "$REPO_ROOT/patches/$mod" "$TARGET/src/freefall/brain/$mod"

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "freefall-jepa"
-version = "0.9.0"
+version = "0.9.1"
 description = "Goal-Conditioned Backward Planning + JEPA Visual/Conversational Harness, 4-Tier Compute Waterfall, Closed-Loop MPC Re-Planner, Tier-0 Local Fuzzy File Finder, Auto-Distilled Procedural Memory, and Silent Option+F Command Bar for Freefall macOS agents."
 readme = "README.md"
 license = {text = "MIT"}

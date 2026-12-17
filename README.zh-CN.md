@@ -1,6 +1,6 @@
 # Freefall-JEPA（Goal-JEPA 通用桌面控制层 + 四级算力瀑布 + `Option+F` 静音悬浮窗）
 
-**面向 [Freefall](https://github.com/walidboulanouar/freefall) macOS 桌面智能体的「终点反推 Goal-JEPA Harness (`v0.9.0`)」：四级算力瀑布（`$0.05 → $0.0108`）、双通道噪点门控 + 跨轮黑板、多段闭环动态重规划、67ms/$0 视觉 Token 本地模糊找文件、状态条件自学习记忆，以及办公室静音 `Option+F` 屏幕正中悬浮命令框。**
+**面向 [Freefall](https://github.com/walidboulanouar/freefall) macOS 桌面智能体的「终点反推 Goal-JEPA Harness (`v0.9.1`)」：四级算力瀑布（`$0.05 → $0.0108`）、9 轮 `$0.0313`（缓存实付约 `$0.01`）跑通 8 里程碑马拉松、双通道噪点门控 + 跨轮黑板、多段闭环动态重规划、67ms/$0 视觉 Token 本地模糊找文件、状态条件自学习记忆，以及办公室静音 `Option+F` 屏幕正中悬浮命令框。**
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -16,16 +16,16 @@
 
 ## 真实实测数据汇总（Apple M4 Max，`1920×1080` 桌面）
 
-### 0. Goal-JEPA Harness `v0.9.0` 核心演进实测（同任务对比 & 8 里程碑马拉松）
+### 0. Goal-JEPA Harness `v0.9.1` 核心演进实测（同任务对比 & 8 里程碑马拉松）
 
 | 测试场景（Apple M4 Max 实机） | 视觉轮次 | 动作数 | 总耗时 | Token (`输入 / 输出`) | 实测成本（Gemini 3.5 官方价） | 核心突破 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **同款 3 应用接力 — 无 Harness (`v0.2.1`)** | 12 轮 | 60/60 `ok` | `48.73 s` | `39,030 / 610` | **$0.05 实扣** *(Google 账单 `$4.07→$4.02`)* | 基础确定性桌面护栏基线 |
 | **同款 3 应用接力 — Harness Alpha (`3.5-flash`)** | 7 轮 | 37/37 `ok` | `35.92 s` | `25,085 / 920` | **约 $0.033** `(-34%)` | Turn-0 零图终点反推 + `JEPA-SETTLE`（0 Token 等页面加载） |
-| **同款 3 应用接力 — Goal-JEPA `v0.3–v0.9`（四级路由）** | **4 轮** | **30/30 `ok`** | **`28.61 s`** | **`15,228 / 865`** | **`$0.0108`** **`(省 78.4% 费用 / 省 61% Token)`** | 终点反推 + 经验库 + Tier-1 `flash-lite` + `CALC-KEYS` 硬件键码 |
-| **8 里程碑马拉松（5 个实时 GitHub 仓 + 网页计算器 `8→12` + 苹果计算器 `1755` + 中文备忘录）** | **10 轮** | **100% `ok`** | **约 68 s** | `39,027 / 1,294` | **$0.045 标价 / 约 $0.01–0.015 缓存实付** | 理论最短路径零废步，5 仓实时 API 100% 验真，30 条长程笔记不失忆 |
+| **同款 3 应用接力 — Goal-JEPA `v0.3–v0.9.1`（四级路由）** | **4 轮** | **30/30 `ok`** | **`28.61 s`** | **`15,228 / 865`** | **`$0.0108`** **`(省 78.4% 费用 / 省 61% Token)`** | 终点反推 + 经验库 + Tier-1 `flash-lite` + `CALC-KEYS` 硬件键码 |
+| **8 里程碑马拉松（`v0.9.1`：5 个实时 GitHub 仓 + 网页计算器 `8→12` + 苹果计算器 `2028` + 备忘录）** | **9 轮** *(7 轻 + 2 主)* | **100% `ok`** | **约 55 s** | `36,530 / 1,662` | **`$0.0313` 标价 / 约 `$0.01` 缓存实付** | `0` 次升级、`0` 次误重规划、单轮 `1.2–2.3s` 极速推进、跨子任务共享笔记、Bootstrap 强补 `cmd+t` |
 | **Tier-0 本地模糊找文件（`Option+F` + 30 项访达点选窗）** | **0 视觉轮** | **本地 1 步** | **`50–67 ms` 热缓存** | `479–940 / 35–48` *(仅纯文本门控)* | **`$0.0002–$0.0004`** *(约 0.2 分钱，0 截屏)* | 桌面/下载/文档 + Spotlight 全盘双引擎合并，弹出带日期编号软链接窗（空格秒预览） |
-| **陌生软件自学习 + 口语在线教学 `TEACH` (`v0.8–v0.9`)** | **0 轮 (`TEACH`)** / **2–5 轮** | 实时生效 | 毫秒级 | `约 500 纯文本 Token` | **`约 $0.0001` (`TEACH`) / `$0.009–$0.03`** | 自动蒸馏 `WHEN 状态 → 动作; ONCE 目标出现 → 停手` 写入 `experience.json` |
+| **陌生软件自学习 + 口语在线教学 `TEACH` (`v0.8–v0.9.1`)** | **0 轮 (`TEACH`)** / **2–5 轮** | 实时生效 | 毫秒级 | `约 500 纯文本 Token` | **`约 $0.0001` (`TEACH`) / `$0.009–$0.03`** | 自动蒸馏 `WHEN 状态 → 动作; ONCE 目标出现 → 停手` 写入 `experience.json` |
 
 ### 1. 早期跨模型桌面基线对比（Apple M4 Max）
 
@@ -67,11 +67,18 @@
 
 ---
 
-## `v0.9.0` 完整升级清单（5 个核心新模块 + 55 项回归测试）
+## `v0.9.1` 完整升级清单（5 个核心新模块 + 56 项回归测试）
 
-全部打包在经 `git apply --check` 验证的补丁 [`patches/freefall-jepa.patch`](patches/freefall-jepa.patch)、5 个独立核心模块（`harness.py` / `blackboard.py` / `experience.py` / `file_finder.py` / `memory.py`）和 55 条单元测试 [`patches/test_local_upgrades.py`](patches/test_local_upgrades.py) 中：
+全部打包在经 `git apply --check` 验证的补丁 [`patches/freefall-jepa.patch`](patches/freefall-jepa.patch)、5 个独立核心模块（`harness.py` / `blackboard.py` / `experience.py` / `file_finder.py` / `memory.py`）和 56 条单元测试 [`patches/test_local_upgrades.py`](patches/test_local_upgrades.py) 中：
 
-### 通用 Goal-JEPA 桌面控制层（`v0.3–v0.9`）
+### `v0.9.1` 稳态加固（8 里程碑 9 轮 / `$0.0313` 零失误）
+- **默认禁用慢速执行期 `heavy (high)`**：`harness_heavy_thinking_level` 默认置空（按需开启），全流程保持 1.2–3 秒/轮的极速节奏，消除 10–27 秒深度思考假死。
+- **用户中断完全豁免**：被用户鼠标或系统打断（`interrupted`）的轮次绝不计入 `stall_turns`、`JEPA-GATE zero_effect`、`dead_zones` 或熔断。
+- **杜绝正常翻页误重规划**：短输入打字不再误增 `stall_turns`；记录 `note`、推进里程碑或 `JEPA-SETTLE` 完成翻页后立即清零 `stall_turns`；重规划阈值由 `2` 收紧至 `3`。
+- **Bootstrap 强兜底 `press cmd+t`**：首步导航缺少新建标签页时自动补齐 `press cmd+t`，杜绝往空白焦点打网址。
+- **跨子任务共享笔记 + 干净长任务 `$0` 直通**：单次运行维护 `_run_notes` 不因 `task activate` 丢失前序笔记；带明确 URL 的结构化长任务直接跳过 `INTENT-GATE`（不改写原意、不混入旧黑板杂讯）。
+
+### 通用 Goal-JEPA 桌面控制层（`v0.3–v0.9.1`）
 - **终点反推最优规划 + 四级算力瀑布（`patches/harness.py`）**：
   - **Turn-0 零图反推编译器**：从最终目标倒推最短里程碑（最高 20 里程碑 / 100 轮 + `$0.50` 预算熔断）和每步风险哨卡，首步安全网址直接 0 视觉 Token 启动。
   - **四级算力调度**：**Tier 0 本地 CPU（`$0`）** → **Tier 1 `flash-lite`（`$0.30/1M`）**（读数/计算器/备忘录）→ **Tier 2 `3.5-flash [low]`**（动态网页交互）→ **Tier 3 `3.5-flash [high]`**（仅用于规划、闭环重规划和遇阻破局）。

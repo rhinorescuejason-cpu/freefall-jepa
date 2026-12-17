@@ -47,14 +47,14 @@ Given the user's goal type and the SANITIZED verified action trace per app (shor
 Reply with STRICT JSON ONLY:
 {
   "lessons": [
-    {"app": "canonical app name", "tip": "WHEN <screen/tab state> -> DO <verified action/shortcut>; ONCE <target state visible> -> STOP setup & proceed directly (<=170 chars, NO personal data)"}
+    {"app": "canonical app name", "tip": "WHEN <screen/tab state> -> DO <verified action/shortcut>; ONCE <target state visible> -> STOP setup & proceed directly"}
   ]
 }
 
 Rules:
+- Keep each `tip` under 170 characters and NEVER include private document content, personal names, emails, or one-off numbers.
 - ALWAYS use state-conditioned transition logic: specify WHEN to trigger the setup step AND ONCE the target state (e.g. blank editor, search results, dialog dismissed) is visible, STOP repeating setup and move to the next step!
 - Focus on reusable UI mechanics: exact shortcuts, verified click areas, and dead-zone traps to avoid.
-- NEVER include private document content, personal names, emails, or one-off numbers.
 """
 
 # Universal OS-level macOS priors ONLY (third-party apps like WPS/WeChat/DingTalk/Notion are learned dynamically
@@ -212,7 +212,8 @@ class ExperiencePlaybook:
     def record_app_note(self, app_name: str, tip: str) -> bool:
         """Persist a distilled procedural tip for an app (deduplicated, capped at 4 per app)."""
         canonical = self.canonical_app(app_name)
-        clean = re.sub(r"\s+", " ", (tip or "").strip())[:180]
+        cleaned_raw = re.sub(r"\s*\(?\s*<=?\s*170\s*chars.*$", "", (tip or "").strip(), flags=re.I)
+        clean = re.sub(r"\s+", " ", cleaned_raw).strip()[:180]
         if not canonical or len(clean) < 12:
             return False
         existing = self.app_notes.setdefault(canonical, [])

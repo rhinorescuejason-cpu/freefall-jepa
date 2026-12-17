@@ -155,7 +155,7 @@ def extract_query_tokens(query: str) -> list[str]:
         if t not in tokens:
             tokens.append(t)
 
-    # 1. English / alphanumeric tokens (e.g. expo, 2026, q4, invoice, pdf)
+    # 1. English / alphanumeric tokens (e.g. expo, 2026, invoice, q4, pdf)
     for m in re.findall(r"[A-Za-z0-9][A-Za-z0-9_\-]{1,}", q):
         _add(m)
 

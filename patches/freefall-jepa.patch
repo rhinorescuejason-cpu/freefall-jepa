@@ -417,7 +417,7 @@ index 88497d8..667d07e 100644
          guard (now - base.ts) * 1000 > staleMs else { return false }
          let later = entries.filter { $0.seq > seq }
 diff --git a/src/freefall/brain/loop.py b/src/freefall/brain/loop.py
-index f6bc4bb..d803b6d 100644
+index f6bc4bb..526ec9c 100644
 --- a/src/freefall/brain/loop.py
 +++ b/src/freefall/brain/loop.py
 @@ -9,12 +9,17 @@ newest frame, held modifiers and confirmed commands.
@@ -609,7 +609,7 @@ index f6bc4bb..d803b6d 100644
 +            subs = [s for s in stems if qn in _norm_app(s)]
 +            if subs:
 +                return min(subs, key=lambda s: (len(s), s.lower()))
-+        # Minor typo tolerance via difflib (e.g. "Grokbt" -> "Grok Bot").
++        # Minor typo tolerance via difflib (e.g. "Chatbt" -> "Chat Bot").
 +        if len(qn) >= 4:
 +            norm_map = {_norm_app(s): s for s in stems}
 +            close = difflib.get_close_matches(qn, list(norm_map.keys()), n=1, cutoff=0.72)
@@ -670,7 +670,7 @@ index f6bc4bb..d803b6d 100644
          # Pointer lane for `point "..."` lines; None = not available here.
          self.pointer = pointer
          # Accessibility element tables from the client (elements.ElementStore);
-@@ -197,6 +398,27 @@ class Brain:
+@@ -197,6 +398,29 @@ class Brain:
          # Verbs this turn ran (refused and denied lines included): a turn of
          # only say (and note/task) lines is a question to the user.
          self._turn_verbs: set[str] = set()
@@ -689,6 +689,8 @@ index f6bc4bb..d803b6d 100644
 +        self._turn_navigated: bool = False
 +        self._last_nav_url: str = ""
 +        self._turn_executed_actions: list[tuple[str, dict]] = []
++        self._prev_turn_interrupted: bool = False
++        self._run_notes: list[str] = []
 +        self._calc_cleared_this_turn: bool = False
 +        self._original_task: str = ""
 +        self._url_block_count: int = 0
@@ -698,7 +700,7 @@ index f6bc4bb..d803b6d 100644
  
      # ------------------------------------------------------------------ utils
      def _log(self, type_: str, **fields) -> None:
-@@ -333,6 +555,57 @@ class Brain:
+@@ -333,6 +557,57 @@ class Brain:
          return Command("el_point", {"el": n, "element": el, "table": table.table, "label": label}, line, cmd.index,
                         source=cmd.as_written)
  
@@ -756,7 +758,7 @@ index f6bc4bb..d803b6d 100644
      async def _dispatch(self, cmd: Command, timing: ActionTiming, frame: Frame, assessment: asyncio.Task | None = None) -> None:
          if self.killswitch.stopped or self.interrupted.is_set():
              self.confirmed.append(f"{cmd.as_written} (skipped: interrupted)")
-@@ -346,6 +619,131 @@ class Brain:
+@@ -346,6 +621,131 @@ class Brain:
          self._showed = True
          if cmd.verb == "inspect":
              self._inspected = True
@@ -888,7 +890,21 @@ index f6bc4bb..d803b6d 100644
          cmd = self._snap(cmd)
          if cmd.verb == "point":
              if assessment is not None:
-@@ -362,6 +760,29 @@ class Brain:
+@@ -353,7 +753,12 @@ class Brain:
+             await self._point(cmd, timing, frame)
+             return
+         if cmd.verb == "note":
+-            self.tasks.note(cmd.args["text"])
++            note_txt = cmd.args["text"]
++            self.tasks.note(note_txt)
++            if note_txt and note_txt not in self._run_notes:
++                self._run_notes.append(note_txt)
++            # Recording a verified observation is real forward progress; clear visual stall counter.
++            self.memory.stall_turns = 0
+         elif cmd.verb == "task":
+             self._task_cmd(cmd)
+         elif cmd.verb == "say":
+@@ -362,6 +767,29 @@ class Brain:
          elif cmd.verb == "inspect":
              self._inspect(cmd, frame)
          elif cmd.verb == "done":
@@ -918,7 +934,7 @@ index f6bc4bb..d803b6d 100644
              self._done_summary = cmd.args["text"] or "done"
  
          if assessment is None:
-@@ -379,10 +800,60 @@ class Brain:
+@@ -379,10 +807,60 @@ class Brain:
              self.print(f"  DENIED {cmd.raw}: {verdict.reason}")
              self._finish_timing(timing)
              return
@@ -981,7 +997,7 @@ index f6bc4bb..d803b6d 100644
          status = "ok" if res.error is None else f"error: {res.error}"
          if self.cfg.dry_run and res.events:
              status = "ok, simulated"
-@@ -391,7 +862,19 @@ class Brain:
+@@ -391,7 +869,19 @@ class Brain:
          self.confirmed.append(f"{cmd.as_written} ({status})")
          self._report(cmd, res.events, verdict, timing)
          if cmd.verb == "open" and res.error is None:
@@ -1001,7 +1017,7 @@ index f6bc4bb..d803b6d 100644
          if res.error:
              timing.extra["error"] = res.error
              self.feedback.append(f"{cmd.as_written} failed: {res.error}")
-@@ -489,9 +972,10 @@ class Brain:
+@@ -489,9 +979,10 @@ class Brain:
              crop = img.crop(box)
              scale = min(4.0, 640 / max(crop.width, crop.height, 1))
              if scale > 1:
@@ -1014,7 +1030,7 @@ index f6bc4bb..d803b6d 100644
              self.extra_images.append(
                  Frame(jpeg=buf.getvalue(), width=crop.width, height=crop.height, t=frame.t, label=f"inspect {box}")
              )
-@@ -521,6 +1005,27 @@ class Brain:
+@@ -521,6 +1012,27 @@ class Brain:
          """Run one planner turn. Returns (#commands, stopped_early)."""
          frames = self.ring.latest(self.cfg.frames_per_turn)
          frame = frames[-1]
@@ -1042,13 +1058,19 @@ index f6bc4bb..d803b6d 100644
          # The element table read for this frame (the client sends it just
          # after the frame); none when the client sends no tables or its newest
          # one is for another frame size.
-@@ -533,7 +1038,140 @@ class Brain:
+@@ -533,7 +1045,147 @@ class Brain:
              if t.app_response_t is not None and t.feedback_t is None and t.extra.get("app_frame_seq", 1 << 30) <= frame.seq:
                  t.feedback_t = request_t
          cursor_px = self._cursor_px(frame)
-+        if self._prev_turn_mutated and self._last_frame_jpeg is not None and not self.cfg.dry_run:
++        was_interrupted = self._prev_turn_interrupted
++        self._prev_turn_interrupted = False
++        if was_interrupted:
++            # An interrupted turn's commands were aborted by user/OS — NEVER penalize stall_turns, dead_zones, or JEPA-GATE.
++            self.memory.clear_pending()
++            self.harness.last_jepa = None
++        elif self._prev_turn_mutated and self._last_frame_jpeg is not None and not self.cfg.dry_run:
 +            delta = _frame_visual_delta(self._last_frame_jpeg, frame.jpeg)
-+            self.memory.observe_turn_delta(delta, had_mutation=True)
++            self.memory.observe_turn_delta(delta, had_mutation=True, had_type=self._prev_turn_had_type)
 +            if self.cfg.harness:
 +                # Typing 1-2 digits in a small input naturally has <0.001 global luma delta;
 +                # only flag zero_effect on pure click/double/scroll turns.
@@ -1075,20 +1097,21 @@ index f6bc4bb..d803b6d 100644
 +            self.memory.observe_turn_delta(None, had_mutation=False)
 +        self._last_frame_jpeg = frame.jpeg
          a = self.tasks.active()
-+        if self.cfg.harness and self.cfg.harness_replan and not self.cfg.dry_run and not self.cfg.guide:
++        all_run_notes = self._current_run_notes(a.id if a else None)
++        if self.cfg.harness and self.cfg.harness_replan and not self.cfg.dry_run and not self.cfg.guide and not was_interrupted:
 +            # Exhausted-replan safety fuse: if all replans are spent and the agent keeps hitting a dead URL
 +            # or spinning on the same milestone (e.g., a retired button/feature), stop cleanly and ask the user!
 +            fuse_reason = None
 +            if self.harness.replan_count >= self.harness.max_replans:
 +                if self._url_block_count >= 3:
 +                    fuse_reason = "目标网址反复重定向/不可达"
-+                elif self.harness.turns_on_active_milestone >= 6 or self.memory.stall_turns >= 3:
++                elif self.harness.turns_on_active_milestone >= 6 or self.memory.stall_turns >= 4:
 +                    fuse_reason = (
 +                        f"同一阶段连续尝试 {self.harness.turns_on_active_milestone} 轮仍未找到目标入口"
 +                        "（页面功能可能已下线、改版或被遮挡）"
 +                    )
 +            if fuse_reason is not None:
-+                cur_notes = self.tasks.notes(a.id if a else None)
++                cur_notes = all_run_notes
 +                fuse_msg = (
 +                    f"已用完 {self.harness.max_replans} 次动态重规划，但{fuse_reason}，为避免继续空转消耗已自动暂停；"
 +                    "当前已完成进度已保存到会话黑板，请确认备选入口或手动切到目标页面后告诉我继续。"
@@ -1107,7 +1130,7 @@ index f6bc4bb..d803b6d 100644
 +                return 0, False
 +            replan_reason = self.harness.should_replan(turn=turn, stall_turns=self.memory.stall_turns)
 +            if replan_reason is not None:
-+                cur_notes = self.tasks.notes(a.id if a else None)
++                cur_notes = all_run_notes
 +                replan_provider = self.heavy_provider or self.provider
 +                decision = await self.harness.replan(
 +                    self._original_task or self.task,
@@ -1183,7 +1206,16 @@ index f6bc4bb..d803b6d 100644
          context = build_context(
              task=self.task,
              frame=frame,
-@@ -553,6 +1191,7 @@ class Brain:
+@@ -543,7 +1195,7 @@ class Brain:
+             confirmed=self.confirmed,
+             feedback=self.feedback,
+             tasks_summary=self.tasks.summary(),
+-            notes=self.tasks.notes(a.id if a else None),
++            notes=all_run_notes,
+             transcript=self.transcript,
+             cursor_px=cursor_px,
+             hints=self.hints,
+@@ -553,6 +1205,7 @@ class Brain:
              elements_truncated=bool(table and table.truncated),
              guide=self.cfg.guide,
              background=self.cfg.background,
@@ -1191,7 +1223,7 @@ index f6bc4bb..d803b6d 100644
          )
          self.feedback = []
          images = list(frames) + self.extra_images
-@@ -560,9 +1199,20 @@ class Brain:
+@@ -560,9 +1213,20 @@ class Brain:
          prompt = system_prompt(self.space, pointer=self.pointer is not None and not self.cfg.guide, elements=bool(table),
                                 guide=self.cfg.guide)
          messages = [Message("system", prompt), Message("user", context)]
@@ -1213,7 +1245,7 @@ index f6bc4bb..d803b6d 100644
          )
          self._log("turn", turn=turn, frame_seq=frame.seq, frame_t=frame.t, request_t=request_t, context=context,
                    elements=len(table) if table else 0)
-@@ -581,9 +1231,9 @@ class Brain:
+@@ -581,9 +1245,9 @@ class Brain:
                  if self._hold is not None:
                      await self._hold.wait()  # an overlapped step_done may still end the task
                  await self._dispatch(cmd, timing, frame, assessment)
@@ -1225,7 +1257,7 @@ index f6bc4bb..d803b6d 100644
                      w = asyncio.create_task(self._watch_app_response(timing))
                      watchers.append(w)
                      self._watchers.append(w)
-@@ -594,16 +1244,20 @@ class Brain:
+@@ -594,16 +1258,20 @@ class Brain:
          replan = self.cfg.replan_check if self.cfg.replan_check is not None else not self.cfg.dry_run
          if replan and not self.cfg.guide:
              replan_task = asyncio.create_task(self._replan_watch(request_t))
@@ -1248,7 +1280,7 @@ index f6bc4bb..d803b6d 100644
              pt = getattr(self.provider, "timing", None)
              headers_t = _mono_to_session(self.clock, getattr(pt, "headers_at", None))
              for p in parsed:
-@@ -617,6 +1271,35 @@ class Brain:
+@@ -617,6 +1285,35 @@ class Brain:
                      self.feedback.append(f"rejected {p.raw!r}: {p.reason}")
                      self._log("rejected", raw=p.raw, reason=p.reason)
                      continue
@@ -1284,7 +1316,7 @@ index f6bc4bb..d803b6d 100644
                  n_cmds += 1
                  t = ActionTiming(
                      turn=turn,
-@@ -633,7 +1316,19 @@ class Brain:
+@@ -633,7 +1330,19 @@ class Brain:
                  assessment = asyncio.create_task(self.gate.assess(p, frame, context))
                  assessments.append(assessment)
                  queue.put_nowait((p, t, assessment))
@@ -1305,7 +1337,7 @@ index f6bc4bb..d803b6d 100644
                      done_queued = True
  
          try:
-@@ -674,10 +1369,12 @@ class Brain:
+@@ -674,10 +1383,12 @@ class Brain:
                      await aclose()
                  except Exception:
                      pass
@@ -1319,7 +1351,7 @@ index f6bc4bb..d803b6d 100644
          self._log(
              "turn_done",
              turn=turn,
-@@ -685,9 +1382,24 @@ class Brain:
+@@ -685,9 +1396,24 @@ class Brain:
              text="".join(text_parts),
              prose=parser.prose[-5:],
              ttft_ms=ttft,
@@ -1346,7 +1378,22 @@ index f6bc4bb..d803b6d 100644
          if n_cmds == 0:
              self.feedback.append("Your last reply had no valid command lines. Reply with commands only.")
              if parser.prose:
-@@ -828,7 +1540,141 @@ class Brain:
+@@ -696,6 +1422,14 @@ class Brain:
+         # fill in clocks, and the loop waits for the screen to react itself.
+         return n_cmds, stopped
+ 
++    def _current_run_notes(self, active_task_id: int | None = None) -> list[str]:
++        """Return all notes recorded during this run regardless of subtask `task activate` switches."""
++        merged: list[str] = list(self._run_notes[-30:])
++        for n in self.tasks.notes(active_task_id, limit=30):
++            if n not in merged:
++                merged.append(n)
++        return merged[-30:]
++
+     def _asked(self) -> bool:
+         """This turn said something and did nothing else: no action, no wait,
+         no pointing or inspecting, no done."""
+@@ -828,7 +1562,143 @@ class Brain:
  
      async def _run(self, task: str) -> RunResult:
          self.task = task
@@ -1366,6 +1413,8 @@ index f6bc4bb..d803b6d 100644
 +        self._calc_cleared_this_turn = False
 +        self._original_task = task
 +        self._url_block_count = 0
++        self._prev_turn_interrupted = False
++        self._run_notes = []
 +        self.memory.reset()
 +        self.harness.reset()
          start = self.clock.now()
@@ -1488,7 +1537,7 @@ index f6bc4bb..d803b6d 100644
          if self.tasks.active() is None:
              self.tasks.add(task, activate=True)
          first = await self.ring.wait_first(timeout=5.0)
-@@ -838,6 +1684,54 @@ class Brain:
+@@ -838,6 +1708,54 @@ class Brain:
              await self.ground_target(self.transcript[-1], first)
          else:
              await self.ground_target(task, first)
@@ -1543,7 +1592,7 @@ index f6bc4bb..d803b6d 100644
          result = RunResult("max_turns")
          turn = 0
          while turn < self.cfg.max_turns:
-@@ -848,6 +1742,13 @@ class Brain:
+@@ -848,6 +1766,13 @@ class Brain:
              if self.clock.now() - start > self.cfg.max_seconds:
                  result.status = "timeout"
                  break
@@ -1557,7 +1606,19 @@ index f6bc4bb..d803b6d 100644
              if self.interrupted.is_set():
                  released = self.executor.release_all()
                  if released:
-@@ -869,9 +1770,15 @@ class Brain:
+@@ -856,6 +1781,11 @@ class Brain:
+                 while self.user_idle and self.user_idle() < 1.5 and not self.killswitch.stopped:
+                     await asyncio.sleep(0.1)
+                 self.interrupted.clear()
++                self._turn_mutated = False
++                self._turn_had_type = False
++                self._prev_turn_interrupted = True
++                self.memory.clear_pending()
++                self.harness.last_jepa = None
+                 self.feedback.append("The user interrupted; re-check the screen before acting.")
+             turn += 1
+             early = None
+@@ -869,9 +1799,15 @@ class Brain:
                  # judges it; the planner's commands wait for the answer.
                  self._hold = asyncio.Event()
                  early = asyncio.create_task(self._early_done())
@@ -1573,12 +1634,14 @@ index f6bc4bb..d803b6d 100644
              turn_task = asyncio.create_task(self._turn(turn))
              if early is not None:
                  try:
-@@ -942,9 +1849,80 @@ class Brain:
+@@ -942,9 +1878,84 @@ class Brain:
                      break
                  result.status, result.summary = "done", summary
                  break
 +            if self.cfg.harness and self._turn_executed_actions:
-+                self.harness.observe_actions(self._turn_executed_actions, same_app_fn=same_app)
++                advanced = self.harness.observe_actions(self._turn_executed_actions, same_app_fn=same_app)
++                if advanced:
++                    self.memory.stall_turns = 0
 +                global_verbs = {"open", "scroll"}
 +                is_global = bool(self._turn_navigated or any(v in global_verbs for v, _ in self._turn_executed_actions))
 +                self._prev_turn_scope = "global" if is_global else "local"
@@ -1591,6 +1654,8 @@ index f6bc4bb..d803b6d 100644
 +                    self.ring, pre_nav, min_wait_s=nav_min_wait, max_wait_s=4.5, min_content_bytes=75_000
 +                )
 +                self.harness.experience.record_domain_settle(self._last_nav_url, settled_s)
++                if settled_s < 4.4:
++                    self.memory.stall_turns = 0
 +                self.print(f"  JEPA-SETTLE page settled in {settled_s:.2f}s")
 +            else:
 +                await self._settle()
@@ -1647,7 +1712,7 @@ index f6bc4bb..d803b6d 100644
 +                self.blackboard.record_outcome(
 +                    goal=self.task,
 +                    summary=result.summary,
-+                    notes=self.tasks.notes(active_task.id if active_task else None),
++                    notes=self._current_run_notes(active_task.id if active_task else None),
 +                    apps=self.memory.apps_visited,
 +                    typed_entries=self.memory.typed_entries,
 +                )
@@ -1825,7 +1890,7 @@ index 26c8d89..9524da6 100644
      if getattr(args, "runs_dir", None):
          cfg.log_sessions = True
 diff --git a/src/freefall/config.py b/src/freefall/config.py
-index 4d4a414..1db2824 100644
+index 4d4a414..5592d8a 100644
 --- a/src/freefall/config.py
 +++ b/src/freefall/config.py
 @@ -127,6 +127,14 @@ class Config:
@@ -1836,7 +1901,7 @@ index 4d4a414..1db2824 100644
 +    harness: bool = False  # enable Goal-Conditioned Backward Planner + JEPA Visual Settle/Surprise Harness
 +    harness_fast_provider: str = ""  # optional Tier-1 cheap/fast model for routine low-risk milestones
 +    harness_heavy_provider: str = ""  # optional Tier-3 strong model for global planning, replanning & stuck escalation
-+    harness_heavy_thinking_level: str = "high"  # Tier-3 thinkingLevel when auto-cloning Gemini primary ("medium" | "high")
++    harness_heavy_thinking_level: str = ""  # opt-in Tier-3 thinkingLevel ("medium" | "high"); empty keeps fast low-latency execution
 +    harness_max_usd: float = 0.50  # hard estimated USD safety cap per long-horizon run (0 = unlimited)
 +    harness_intent_gate: bool = False  # enable v0.4 Conversational JEPA Noise Gate + Session Blackboard
 +    harness_replan: bool = False  # enable v0.5 Closed-Loop Multi-Stage Dynamic Re-Planner (MPC)

@@ -10,22 +10,22 @@
 📖 **Full M4 Max Benchmark Writeup:** [shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks](https://shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks)  
 🔌 **Companion MCP Setup CLI (Glama A, 12+ Models & 9 Clients):** [rhinorescuejason-cpu/freefall-anywhere](https://github.com/rhinorescuejason-cpu/freefall-anywhere)
 
-We stress-tested upstream Freefall live on an **Apple M4 Max (128 GB)** across **Gemini 3.5 Flash / Flash-Lite**, **Kimi K2.7**, and **local Qwen2.5-VL-7B-4bit (MLX)** — and built a **zero-training, model-agnostic Goal-JEPA Harness (`v0.9.0`)** that turns expensive trial-and-error GUI loops into **$0.01 optimal-path runners** with **67 ms / $0-visual-token local fuzzy file search** and **self-learning app memory**.
+We stress-tested upstream Freefall live on an **Apple M4 Max (128 GB)** across **Gemini 3.5 Flash / Flash-Lite**, **Kimi K2.7**, and **local Qwen2.5-VL-7B-4bit (MLX)** — and built a **zero-training, model-agnostic Goal-JEPA Harness (`v0.9.1`)** that turns expensive trial-and-error GUI loops into **$0.01 optimal-path runners** with **67 ms / $0-visual-token local fuzzy file search** and **self-learning app memory**.
 
 ---
 
 ## Real-World Benchmark Summary (Apple M4 Max, `1920×1080`)
 
-### 0. Goal-JEPA Harness `v0.9.0` Evolution (Same 3-App Task & 8-Milestone Marathon)
+### 0. Goal-JEPA Harness `v0.9.1` Evolution (Same 3-App Task & 8-Milestone Marathon)
 
 | Milestone / Live Test (Apple M4 Max) | Visual Turns | Actions | Wall Clock | Tokens (`in / out`) | Cost (Official Gemini 3.5 Rates) | Key Breakthrough |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Same 3-App Task — No Harness (`v0.2.1`)** | 12 turns | 60/60 `ok` | `48.73 s` | `39,030 / 610` | **$0.05 exact** *(live AI Studio: `$4.07→$4.02`)* | Baseline with deterministic desktop guards |
 | **Same 3-App Task — Harness Alpha (`3.5-flash`)** | 7 turns | 37/37 `ok` | `35.92 s` | `25,085 / 920` | **~$0.033** `(-34%)` | Turn-0 backward goal compiler + `JEPA-SETTLE` (0 VLM wait turns) |
-| **Same 3-App Task — Goal-JEPA `v0.3–v0.9` (4-Tier)** | **4 turns** | **30/30 `ok`** | **`28.61 s`** | **`15,228 / 865`** | **`$0.0108`** **`(-78.4% cost, -61% tokens)`** | Backward plan + Experience Playbook + Tier-1 `flash-lite` + `CALC-KEYS` hardware keycodes |
-| **8-Milestone Marathon (5 live GitHub repos + Web Calc `8→12` + Calculator sum `1755` + CN Notes)** | **10 turns** | **100% `ok`** | **~68 s** | `39,027 / 1,294` | **$0.045 list / ~$0.01–0.015 cached** | Zero wasted steps, 100% live GitHub API verified (`316+312+104+58+965 = 1755`), 30-note long-horizon memory |
+| **Same 3-App Task — Goal-JEPA `v0.3–v0.9.1` (4-Tier)** | **4 turns** | **30/30 `ok`** | **`28.61 s`** | **`15,228 / 865`** | **`$0.0108`** **`(-78.4% cost, -61% tokens)`** | Backward plan + Experience Playbook + Tier-1 `flash-lite` + `CALC-KEYS` hardware keycodes |
+| **8-Milestone Marathon (`v0.9.1`: 5 live GitHub repos + Web Calc `8→12` + Calculator sum `2028` + Notes)** | **9 turns** *(7 fast + 2 primary)* | **100% `ok`** | **~55 s** | `36,530 / 1,662` | **`$0.0313` list / ~$0.01 cached** | `0` escalations, `0` replans, `0` heavy stalls (`1.2–2.3s/turn`), cross-subtask shared notes, bootstrap `cmd+t` guard |
 | **Tier-0 Local Fuzzy File Finder (`Option+F`, 30-item Picker Window)** | **0 visual turns** | **1 local op** | **`50–67 ms` warm** | `479–940 / 35–48` *(text gate only)* | **`$0.0002–$0.0004`** *(0 screenshots)* | Bilingual fuzzy walk + macOS Spotlight merge → date-tagged Finder symlink picker (`01_YYYY-MM-DD_...`) |
-| **Online Self-Learning + Oral `TEACH` (`v0.8–v0.9`)** | **0 turns (`TEACH`)** / **2–5 turns (App)** | Verified | Instant | `~500 text tokens` | **`~$0.0001` (`TEACH`) / `$0.009–$0.03`** | Auto-distills state-conditioned `WHEN → DO; ONCE → STOP` app workflows into `experience.json` |
+| **Online Self-Learning + Oral `TEACH` (`v0.8–v0.9.1`)** | **0 turns (`TEACH`)** / **2–5 turns (App)** | Verified | Instant | `~500 text tokens` | **`~$0.0001` (`TEACH`) / `$0.009–$0.03`** | Auto-distills state-conditioned `WHEN → DO; ONCE → STOP` app workflows into `experience.json` |
 
 ### 1. Earlier Cross-Model Desktop Baselines (Apple M4 Max, `1920x1080` display)
 
@@ -67,11 +67,18 @@ Inspired by [INTACT-JEPA (`zju3dv/INTACT-JEPA`)](https://github.com/zju3dv/INTAC
 
 ---
 
-## What Freefall-JEPA `v0.9.0` Upgrades (Full Goal-JEPA Harness + 55-Test Suite)
+## What Freefall-JEPA `v0.9.1` Upgrades (Full Goal-JEPA Harness + 56-Test Suite)
 
-Included as a clean `git apply`-verified patch (`patches/freefall-jepa.patch`) + 5 drop-in brain modules (`harness.py`, `blackboard.py`, `experience.py`, `file_finder.py`, `memory.py`) + 55-case regression suite (`patches/test_local_upgrades.py`):
+Included as a clean `git apply`-verified patch (`patches/freefall-jepa.patch`) + 5 drop-in brain modules (`harness.py`, `blackboard.py`, `experience.py`, `file_finder.py`, `memory.py`) + 56-case regression suite (`patches/test_local_upgrades.py`):
 
-### New in `v0.9.0` — Universal Goal-JEPA Desktop Control Layer
+### New in `v0.9.1` — Hardened Low-Latency Stability (`9-Turn / $0.0313` Marathon)
+- **Fast Execution Default**: `harness_heavy_thinking_level` defaults to `""` (opt-in) so execution turns stay on 1.2–3s `flash-lite` + `flash[low]` instead of triggering 10–27s `high`-thinking stalls.
+- **Interrupt Immunity**: User-interrupted turns (`interrupted`) are fully exempt from `JEPA-GATE zero_effect`, `stall_turns`, `dead_zones`, and replanning fuses.
+- **Zero-False-Positive Replanning**: Typing small digits/URLs no longer increments `stall_turns`; `note` writes, milestone advances, and settled `JEPA-SETTLE` navigations immediately clear `stall_turns`; `visual_stall` threshold raised from `2 → 3`.
+- **Bootstrap `cmd+t` Guarantee**: `sanitize_bootstrap_actions` automatically injects `press cmd+t` before `type "https://..."` whenever omitted by the planner.
+- **Shared Run Notes & Clean-Prompt `$0` Fast-Pass**: Run-scoped `_run_notes` survive `task add`/`task activate` switches; self-contained structured URL prompts bypass `INTENT-GATE` at `$0` with zero prompt rewriting or unrelated blackboard leakage.
+
+### Core `v0.9.x` — Universal Goal-JEPA Desktop Control Layer
 - **Goal-Conditioned Backward Planning + 4-Tier Compute Waterfall (`patches/harness.py`)**:
   - **Turn-0 Backward Compiler (0 image tokens)**: Compiles optimal shortest-path milestones (up to 20 milestones / 100 turns + `$0.50` USD safety cap) from the terminal end-state with explicit risk checkpoints and strictly whitelisted safe browser bootstrap navigation.
   - **4-Tier Waterfall**: **Tier 0** (local CPU `$0`: fuzzy file finder, `JEPA-SETTLE` visual settle wait, `CALC-KEYS` macOS hardware keycode expansion, deterministic guards) → **Tier 1** (`gemini-3.5-flash-lite` `$0.30/1M`) for routine page reads / calculator / Notes → **Tier 2** (`gemini-3.5-flash [low]`) for dynamic web interaction → **Tier 3** (`gemini-3.5-flash [high]`) strictly for planning, obstacle re-planning, and stuck recovery.
@@ -117,7 +124,7 @@ printf 'export GEMINI_API_KEY="YOUR_KEY"\n' > ~/.config/freefall/gemini.env
 chmod 600 ~/.config/freefall/gemini.env
 ```
 
-Recommended `~/.config/freefall/config.toml` (`v0.9.0` 4-Tier Goal-JEPA Harness):
+Recommended `~/.config/freefall/config.toml` (`v0.9.1` Fast-Stable Goal-JEPA Harness):
 ```toml
 provider = "gemini:gemini-3.5-flash"
 decider = "local"
@@ -136,7 +143,8 @@ harness_intent_gate = true
 harness_replan = true
 harness_max_usd = 0.50
 harness_fast_provider = "gemini:gemini-3.5-flash-lite"
-harness_heavy_thinking_level = "high"
+# Opt-in Tier-3 heavy thinking ("high"); leave empty for fast 1.2-3s turns:
+harness_heavy_thinking_level = ""
 ```
 
 ### Option B: Run the Standalone JEPA Attention Router & Live Proxy

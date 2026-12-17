@@ -136,8 +136,25 @@ class DesktopMemory:
             cx, cy = self._norm_xy(args["x"], args["y"], space, frame_w, frame_h)
             self._pending_clicks.append(SpatialLandmark(self.current_app or "screen", cx, cy, verb, turn))
 
-    def observe_turn_delta(self, delta: float | None, *, had_mutation: bool) -> None:
+    def clear_pending(self) -> None:
+        """Drop unverified clicks/types after an interrupted turn without poisoning dead_zones or stall_turns."""
+        self._pending_clicks.clear()
+        self._pending_long_types.clear()
+
+    def observe_turn_delta(self, delta: float | None, *, had_mutation: bool, had_type: bool = False) -> None:
         if not had_mutation or delta is None:
+            self._pending_clicks.clear()
+            self._pending_long_types.clear()
+            return
+        # Typing a short number or URL in a small field naturally produces <0.008 global delta;
+        # only treat typing turns as stalled when the screen is practically pixel-identical (<0.0002).
+        if had_type:
+            if delta < 0.0002:
+                self.stall_turns += 1
+            else:
+                self.stall_turns = 0
+                for item in self._pending_long_types:
+                    self._verified_long_types.add(item)
             self._pending_clicks.clear()
             self._pending_long_types.clear()
             return

@@ -31,7 +31,24 @@ _CLEAR_MEMORY_RE = re.compile(
     re.I,
 )
 _FOLLOWUP_REF_RE = re.compile(
-    r"(刚才|刚刚|前面|上面|上次|继续|接着|那俩|那两个|那些|那个数|把它们|再把|\bprevious\b|\bearlier\b|\babove\b|\bthose\b|\bthat\s+(?:cost|number|repo|result|note)\b|\bresume\b|\bcontinue\b)",
+    r"(刚才|刚刚|前面|上面|上次|继续|接着|那俩|那两个|那些|那个数|再把|\bprevious\b|\bearlier\b|\babove\b|\bthose\b|\bthat\s+(?:cost|number|repo|result|note)\b|\bresume\b|\bcontinue\b)",
+    re.I,
+)
+_STRICT_CROSS_TURN_RE = re.compile(
+    r"(刚才|刚刚|上次|之前|接着刚才|继续刚才|\bprevious\b|\bearlier\b|\bresume\b|\bcontinue\b)",
+    re.I,
+)
+_TEACH_CUE_RE = re.compile(
+    r"(记住|以后|下次|学一下|教给你|不要直接|千万别|\bremember\b|\bfrom now on\b|\bnext time\b|\bnever\s+(?:send|click|delete)\b)",
+    re.I,
+)
+_CHATTER_CUE_RE = re.compile(
+    r"(哎呀|哈哈|嘿嘿|顺便|对了|好累|好困|无聊|聊个天|吐槽|天气|吃什么|午饭|晚饭|\bby the way\b|\bbtw\b|\bhaha\b|\blol\b|\banyway\b)",
+    re.I,
+)
+_EXPLICIT_URL_RE = re.compile(r"(https?://|github\.com/|[a-z0-9\-]+\.(?:com|ai|org|io)/)", re.I)
+_STRUCTURED_TASK_RE = re.compile(
+    r"(https?://|github\.com/|[a-z0-9\-]+\.(?:com|ai|org|io)/|(?:^|\s)[1-9][)\.、]\s*|第一步|第二步)",
     re.I,
 )
 _URL_RE = re.compile(r"^(?:https?://)?[a-z0-9][a-z0-9\-]*(?:\.[a-z0-9\-]+)*\.[a-z]{2,12}(?:/|\?|$)", re.I)
@@ -223,7 +240,10 @@ class SessionBlackboard:
         facts_to_show = list(self.facts[-max_facts:])
         urls_to_show = list(self.recent_urls[-5:])
         show_last_task = True
-        if current_task and not _FOLLOWUP_REF_RE.search(current_task):
+        if current_task and (
+            not _FOLLOWUP_REF_RE.search(current_task)
+            or ConversationalIntentGate.is_self_contained_clean_task(current_task)
+        ):
             task_toks = self._extract_topic_tokens(current_task)
             if task_toks:
                 facts_to_show = [
@@ -287,6 +307,24 @@ def parse_intent_json(raw_text: str, *, fallback_task: str) -> IntentResult:
 class ConversationalIntentGate:
     """Tier 0 / Tier 0.5 text-only noise filter and cross-turn reference resolver."""
 
+    @staticmethod
+    def is_self_contained_clean_task(text: str) -> bool:
+        """Fast-pass structured, self-contained tasks at $0 without LLM rewriting or chatter overhead."""
+        raw = (text or "").strip()
+        if len(raw) < 16:
+            return False
+        if SessionBlackboard.is_clear_command(raw):
+            return False
+        if _TEACH_CUE_RE.search(raw) or _CHATTER_CUE_RE.search(raw):
+            return False
+        # Multi-step prompts with explicit URLs often use intra-sentence connectors ("再把", "上面", "那些");
+        # only send them to INTENT-GATE when an unmistakable cross-turn cue ("刚才/上次/previous") is present.
+        if _EXPLICIT_URL_RE.search(raw):
+            return not bool(_STRICT_CROSS_TURN_RE.search(raw))
+        if _FOLLOWUP_REF_RE.search(raw):
+            return False
+        return bool(_STRUCTURED_TASK_RE.search(raw))
+
     @classmethod
     async def analyze(
         cls,
@@ -301,6 +339,8 @@ class ConversationalIntentGate:
             return IntentResult("noise", "", stripped_noise="empty input")
         if SessionBlackboard.is_clear_command(raw):
             return IntentResult("clear", "", stripped_noise="explicit memory clear")
+        if cls.is_self_contained_clean_task(raw):
+            return IntentResult("task", raw)
 
         bb_text = blackboard.render(current_task=raw)
         user_parts = [f"Raw user utterance:\n{raw}"]

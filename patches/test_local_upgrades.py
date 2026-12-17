@@ -943,8 +943,9 @@ def test_v05_replan_respects_max_replan_cap_and_cooldown():
     h._last_replan_turn = 3
     # Within 2-turn cooldown -> must NOT trigger
     assert h.should_replan(turn=4, stall_turns=3) is None
-    # Past cooldown -> triggers on stall_turns >= 2
-    assert h.should_replan(turn=5, stall_turns=2) == "visual_stall_2"
+    # Past cooldown -> stall_turns=2 does NOT prematurely replan; stall_turns >= 3 DOES
+    assert h.should_replan(turn=5, stall_turns=2) is None
+    assert h.should_replan(turn=5, stall_turns=3) == "visual_stall_3"
     # At max_replans cap -> must NOT trigger
     h.replan_count = h.max_replans
     assert h.should_replan(turn=9, stall_turns=4) is None
@@ -1498,3 +1499,74 @@ def test_v09_natural_language_teach_persists_rule_at_zero_visual_cost_and_recall
         tips = pb2.matching_app_tips_for_task("帮我打开 Notion 找项目文档")
         assert any("notion" in t and "cmd+k" in t for t in tips)
         assert any("general" in t and "confirmation" in t for t in tips)
+
+
+def test_v091_stabilization_regressions():
+    """Verify all v0.9.1 stability fixes:
+    1) default heavy thinking disabled for fast 1.5-3s execution turns;
+    2) bootstrap auto-inserts press cmd+t before URL;
+    3) typing small text doesn't falsely bump stall_turns;
+    4) clean structured multi-step URL prompts bypass INTENT-GATE ($0) without bleeding unrelated blackboard facts;
+    5) notes survive task add/activate switches and distiller strips leaked prompt constraints.
+    """
+    from freefall.config import Config
+    from freefall.brain.blackboard import ConversationalIntentGate, SessionBlackboard
+    from freefall.brain.experience import ExperiencePlaybook
+    from freefall.brain.harness import sanitize_bootstrap_actions
+    from freefall.brain.memory import DesktopMemory
+
+    assert Config().harness_heavy_thinking_level == ""
+
+    safe = sanitize_bootstrap_actions(
+        ['open "Google Chrome"', 'type "https://github.com/org/repoA"', "press return"],
+        task="打开 https://github.com/org/repoA 看 stars",
+    )
+    assert safe == ['open "Google Chrome"', "press cmd+t", 'type "https://github.com/org/repoA"', "press return"]
+
+    mem = DesktopMemory()
+    mem.record_action("click", {"x": 421, "y": 286}, turn=1, ok=True)
+    mem.record_action("type", {"text": "12"}, turn=1, ok=True)
+    mem.observe_turn_delta(0.0005, had_mutation=True, had_type=True)
+    assert mem.stall_turns == 0
+    assert mem.dead_zones == []
+
+    bb = SessionBlackboard(path=None)
+    bb.record_outcome(goal="帮我找桌面报价单", summary="Opened Quotation.xlsx", notes=["Local match #1: /Users/demo/Quotation.xlsx"])
+    clean_prompt = (
+        "帮我完成以下任务：1) 打开 https://github.com/org/repoA 记录 stars；"
+        "2) 打开 https://github.com/org/repoB 记录 stars；"
+        "3) 再把上面两个仓库的 star 用计算器相加并写入中文备忘录。"
+    )
+    should_not_be_called = _ScriptProvider([])
+    intent = asyncio.run(ConversationalIntentGate.analyze(clean_prompt, should_not_be_called, bb))
+    assert intent.kind == "task" and intent.clean_task == clean_prompt
+    assert intent.in_tokens == 0 and len(should_not_be_called.seen_contexts) == 0
+    assert bb.render(current_task=clean_prompt) == ""
+
+    pb = ExperiencePlaybook(path=None)
+    assert pb.record_app_note("Google Chrome", "WHEN opening URLs -> press cmd+t (<=170 chars, NO personal data")
+    assert pb.app_notes["google chrome"][-1] == "WHEN opening URLs -> press cmd+t"
+
+    f1 = Frame(jpeg=_jpeg((240, 240, 240)), width=120, height=80, t=0.0, seq=1)
+    primary = _ScriptProvider([
+        'note "RepoA stars: 316"\ntask add "Check RepoB"\ntask activate 2',
+        'note "RepoB stars: 340"\ndone "both checked"',
+    ])
+    sink = _FakeSink()
+    brain = Brain(
+        provider=primary,
+        decider=None,
+        ring=_FakeRing([f1, f1]),
+        executor=sink,
+        gate=SafetyGate(None, live=False),
+        clock=SessionClock(),
+        config=BrainConfig(max_turns=4, dry_run=False, verify_done=False, replan_check=False, harness=False),
+        printer=lambda _: None,
+        blackboard=SessionBlackboard(path=None),
+    )
+    res = asyncio.run(brain.run("check two repos"))
+    assert res.status == "done"
+    assert "RepoA stars: 316" in primary.seen_contexts[1]
+    assert "RepoA stars: 316" in brain._current_run_notes()
+    assert "RepoB stars: 340" in brain._current_run_notes()
+

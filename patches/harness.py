@@ -190,11 +190,18 @@ def sanitize_bootstrap_actions(lines: Sequence[str], *, task: str = "") -> list[
             ms = int(parsed.args.get("ms", 0))
             if 0 < ms <= 3000:
                 safe.append(f"wait {ms}")
-    # Require a complete navigation sequence (at least open/cmd+t + url + return) to be useful.
+    # Require a complete navigation sequence (at least url + return) to be useful.
     has_url = any(line.startswith('type "http') for line in safe)
     has_ret = any(line == "press return" for line in safe)
     if not (has_url and has_ret):
         return []
+    # Guarantee a fresh tab (`press cmd+t`) before typing a URL so bootstrap never types into unfocused space.
+    url_idx = next(i for i, line in enumerate(safe) if line.startswith('type "http'))
+    has_new_tab_before_url = any(
+        line in ("press cmd+t", "press ctrl+t") for line in safe[:url_idx]
+    )
+    if not has_new_tab_before_url:
+        safe.insert(url_idx, "press cmd+t")
     return safe[:5]
 
 
@@ -518,7 +525,7 @@ class GoalHarness:
             return self._replan_trigger_reason
         if self.last_jepa is not None and self.last_jepa.status == "surprise":
             return "jepa_surprise"
-        if stall_turns >= 2:
+        if stall_turns >= 3:
             return f"visual_stall_{stall_turns}"
         if self.turns_on_active_milestone >= 6:
             return f"milestone_spin_{self.turns_on_active_milestone}"
@@ -733,10 +740,10 @@ class GoalHarness:
         s = re.sub(r"^www\.", "", s, flags=re.I)
         return s.rstrip("/").lower()
 
-    def observe_actions(self, executed_lines: Sequence[tuple[str, dict]], *, same_app_fn) -> None:
+    def observe_actions(self, executed_lines: Sequence[tuple[str, dict]], *, same_app_fn) -> bool:
         """Deterministically advance milestone pointer at most once per turn on real app/new-URL transitions."""
         if self.plan is None or not self.plan.milestones:
-            return
+            return False
         ms = self.plan.milestones
         # Detect whether this turn navigated to a brand-new URL (prevents retrying the same URL from skipping milestones!).
         new_urls_in_turn: list[str] = []
@@ -779,6 +786,7 @@ class GoalHarness:
                             self._seen_non_boot_tab = True
         for nu in new_urls_in_turn:
             self._visited_nav_urls.add(nu)
+        return advanced
 
     def mark_bootstrap_done(self, boot_url: str = "") -> None:
         self.bootstrap_ran = True
