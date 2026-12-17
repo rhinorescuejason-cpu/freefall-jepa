@@ -1,6 +1,6 @@
-# Freefall-JEPA（Goal-JEPA 通用桌面控制层 + 四级算力瀑布 + `Option+F` 静音悬浮窗）
+# Freefall-JEPA（开源平替 Skydive 桌面升级层 · Goal-JEPA + 自学习记忆 + `Option+F` 悬浮窗）
 
-**面向 [Freefall](https://github.com/walidboulanouar/freefall) macOS 桌面智能体的「终点反推 Goal-JEPA Harness (`v0.9.1`)」：四级算力瀑布（`$0.05 → $0.0108`）、9 轮 `$0.0313`（缓存实付约 `$0.01`）跑通 8 里程碑马拉松、双通道噪点门控 + 跨轮黑板、多段闭环动态重规划、67ms/$0 视觉 Token 本地模糊找文件、状态条件自学习记忆，以及办公室静音 `Option+F` 屏幕正中悬浮命令框。**
+**面向 [Freefall](https://github.com/walidboulanouar/freefall) macOS 桌面智能体的开源平替 Skydive 控制层（Goal-JEPA Harness `v0.9.1`）：成本直降 ~80%–90%（3 个完整办公任务实扣仅 `$0.04`）、四级算力瀑布、双通道噪点门控 + 闭环动态重规划、67ms/$0 视觉 Token 本地模糊找文件、越用越熟的自学习经验记忆，以及办公室静音 `Option+F` 屏幕正中悬浮命令框。**
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 

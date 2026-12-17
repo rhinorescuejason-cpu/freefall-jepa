@@ -1,6 +1,6 @@
 # Freefall-JEPA
 
-**Goal-Conditioned Backward Planning + Dual-Channel JEPA Desktop Harness, 4-Tier Compute Waterfall, Closed-Loop MPC Re-Planner, Tier-0 Local Fuzzy File Finder, Auto-Distilled Procedural Memory, and Silent `Option+F` Command Bar for [Freefall](https://github.com/walidboulanouar/freefall) macOS agents.**
+**Open-Source Skydive Alternative Upgrade for [Freefall](https://github.com/walidboulanouar/freefall) (macOS): Goal-Conditioned Backward Planning + Dual-Channel JEPA Harness (~80–90% cheaper, `$0.04` for 3 real office tasks), 4-Tier Compute Waterfall, 67 ms Local Fuzzy File Finder, Self-Learning Procedural Memory, and Silent `Option+F` Command Bar.**
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
