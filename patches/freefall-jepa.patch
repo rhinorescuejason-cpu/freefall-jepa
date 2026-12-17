@@ -188,7 +188,7 @@ index 92d2f7f..1ace05d 100644
                  LabeledContent("Stop everything") { Keycap(text: "Esc Esc") }
                  LabeledContent("Confirm / cancel") { HStack { Keycap(text: "Return"); Keycap(text: "Esc") } }
 diff --git a/app/Sources/FreefallApp/main.swift b/app/Sources/FreefallApp/main.swift
-index 0c950f1..ed34197 100644
+index 0c950f1..4507842 100644
 --- a/app/Sources/FreefallApp/main.swift
 +++ b/app/Sources/FreefallApp/main.swift
 @@ -18,7 +18,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
@@ -235,7 +235,7 @@ index 0c950f1..ed34197 100644
      func applicationWillTerminate(_ n: Notification) {
          state.session?.close()
          state.brain.stop()  // only stops a brain this app started
-@@ -110,7 +132,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+@@ -110,7 +132,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
  
      @objc func togglePopover() {
          guard let b = statusItem?.button else { return }
@@ -271,14 +271,15 @@ index 0c950f1..ed34197 100644
 +            let y = vf.origin.y + vf.height * 0.64 - h / 2
 +            panel.setFrame(NSRect(x: x, y: y, width: w, height: h), display: true)
 +        }
-+        panel.sharingType = .none
++        // Visible to external screen recorders (demo videos); Freefall's own VLM capture excludes own app via SCContentFilter.
++        panel.sharingType = .readOnly
 +        NSApp.activate(ignoringOtherApps: true)
 +        panel.makeKeyAndOrderFront(nil)
 +        NotificationCenter.default.post(name: Notification.Name("FreefallFocusQuickAsk"), object: nil)
      }
  
      func show(_ name: String) {
-@@ -199,26 +255,39 @@ enum StatusIcon {
+@@ -199,26 +256,39 @@ enum StatusIcon {
      }
  }
  
@@ -322,7 +323,7 @@ index 0c950f1..ed34197 100644
      }
  
      deinit {
-@@ -227,6 +296,43 @@ final class Hotkey {
+@@ -227,6 +297,43 @@ final class Hotkey {
      }
  }
  
@@ -343,7 +344,7 @@ index 0c950f1..ed34197 100644
 +        hasShadow = true
 +        isMovableByWindowBackground = true
 +        hidesOnDeactivate = false
-+        sharingType = .none
++        sharingType = .readOnly
 +        delegate = self
 +        let view = QuickAskBarView(state: state) { [weak self] in
 +            self?.orderOut(nil)

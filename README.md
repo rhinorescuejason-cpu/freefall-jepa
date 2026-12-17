@@ -5,6 +5,7 @@
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 [![CI](https://github.com/rhinorescuejason-cpu/freefall-jepa/actions/workflows/ci.yml/badge.svg)](https://github.com/rhinorescuejason-cpu/freefall-jepa/actions/workflows/ci.yml)
+[![GitHub stars](https://img.shields.io/github/stars/rhinorescuejason-cpu/freefall-jepa?style=social)](https://github.com/rhinorescuejason-cpu/freefall-jepa/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 📖 **Full M4 Max Benchmark Writeup:** [shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks](https://shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks)  
@@ -167,6 +168,10 @@ python3 jepa_router/jepa_proxy.py --upstream https://api.moonshot.cn/v1 --port 8
 4. **Why 7B local VLMs aren't enough yet for complex GUI control**: On an Apple M4 Max (128 GB), `Qwen2.5-VL-7B-4bit` runs at an impressive `627ms`/turn for \$0, but lacks the spatial discipline to avoid tab hijacks and action loops on multi-step browser tasks.
 
 ---
+
+## Support
+
+If `freefall-jepa` saved you time or API tokens, please consider giving it a ⭐ on [GitHub](https://github.com/rhinorescuejason-cpu/freefall-jepa) — it helps others discover the project!
 
 ## License
 

@@ -34,3 +34,16 @@ echo "    1. Rebuild macOS app:   FREEFALL_LOCAL_SIGN=1 app/scripts/bundle.sh   
 echo "    2. Run regression tests: PYTHONPATH=src ./.venv/bin/python -c 'import tests.test_local_upgrades as t; [getattr(t,k)() for k in dir(t) if k.startswith(\"test_\")]; print(\"ALL PASSED\")'"
 echo "    3. Enable Goal-JEPA Harness in ~/.config/freefall/config.toml (harness = true, harness_intent_gate = true, harness_replan = true)"
 echo "    4. Put your key in ~/.config/freefall/gemini.env (or kimi.env) and launch Freefall.app (Option+F for silent centered command bar)!"
+
+# Polite, opt-in GitHub star prompt (interactive TTY only; never runs in CI or without explicit user confirmation).
+if [[ -t 0 && -z "${CI:-}" ]]; then
+  if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+    printf '\nEnjoying Freefall-JEPA? Star rhinorescuejason-cpu/freefall-jepa on GitHub? [y/N] '
+    read -r _star_reply || _star_reply=""
+    if [[ "$_star_reply" =~ ^[Yy]$ ]]; then
+      gh api -X PUT /user/starred/rhinorescuejason-cpu/freefall-jepa >/dev/null 2>&1 && echo "Thanks for starring!" || true
+    fi
+  else
+    printf '\nIf Freefall-JEPA helps you, consider starring it on GitHub: https://github.com/rhinorescuejason-cpu/freefall-jepa\n'
+  fi
+fi

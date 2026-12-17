@@ -5,6 +5,7 @@
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 [![CI](https://github.com/rhinorescuejason-cpu/freefall-jepa/actions/workflows/ci.yml/badge.svg)](https://github.com/rhinorescuejason-cpu/freefall-jepa/actions/workflows/ci.yml)
+[![GitHub stars](https://img.shields.io/github/stars/rhinorescuejason-cpu/freefall-jepa?style=social)](https://github.com/rhinorescuejason-cpu/freefall-jepa/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 📖 **完整 M4 Max 实测对比文章：** [shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks](https://shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks)  
@@ -136,6 +137,10 @@ python3 jepa_router/jepa_proxy.py --upstream https://api.moonshot.cn/v1 --port 8
 4. **本地 7B 视觉模型的真实边界**：M4 Max 跑 `Qwen2.5-VL-7B-4bit` 确实只要 `0.63s`、0 费用，但现阶段 7B 小模型在多步复杂网页操作上仍容易出现定位失准与重复死循环，更适合做轻量单步判断或本地辅助路由。
 
 ---
+
+## 支持项目
+
+如果 `freefall-jepa` 帮你省下了时间和 Token，欢迎在 [GitHub](https://github.com/rhinorescuejason-cpu/freefall-jepa) 点个 ⭐ Star 支持一下！
 
 ## 开源协议
 
