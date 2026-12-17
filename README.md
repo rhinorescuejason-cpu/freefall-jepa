@@ -13,11 +13,11 @@
 
 We stress-tested upstream Freefall live on an **Apple M4 Max (128 GB)** across **Gemini 3.5 Flash / Flash-Lite**, **Kimi K2.7**, and **local Qwen2.5-VL-7B-4bit (MLX)** — and built a **zero-training, model-agnostic Goal-JEPA Harness (`v0.9.1`)** that gives anyone a **Skydive-like `Option+F` desktop agent** at everyday cost (**~$0.02–$0.03** for an 8-milestone 4-app office marathon; **$0.04 billed total** across 3 back-to-back tasks including 67 ms / $0-visual-token local file search + WPS doc writing + 4-app workflow) with **self-growing app memory**.
 
-## Live Demo (4 Real Apps · 8 Milestones · 9 Turns · ~$0.03)
+## Live Demo (3 Back-to-Back Office Tasks · $0.04 Billed Total)
 
 ![Freefall-JEPA Option+F Live Demo](docs/demo.gif)
 
-> **What you're seeing:** Press `Option+F` from anywhere → Freefall-JEPA compiles an optimal goal-backward plan, navigates 5 live GitHub repos with local JEPA zero-token page-settle waiting, updates a live web calculator (`8 → 12` episodes), auto-clears macOS Calculator to sum `2,028`, writes the structured report in Apple Notes, and **auto-distills app experience** so it gets faster and cheaper every time you use it.
+> **What you're seeing:** One live session with `Option+F` — **(1)** 67 ms / `$0`-visual-token fuzzy local file finder (30 matched files), **(2)** opening WPS Office to create a Word doc and draft a 200-word AI article (auto-distilling the app workflow), and **(3)** an 8-milestone, 4-app marathon (5 live GitHub repos + live web calculator `8 → 12` + macOS Calculator auto-clear sum `2,028` + Apple Notes report) in **9 turns / 0 replans**. All 3 tasks combined billed **$0.04 total**.
 
 ---
 
