@@ -11,7 +11,13 @@
 📖 **Full M4 Max Benchmark Writeup:** [shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks](https://shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks)  
 🔌 **Companion MCP Setup CLI (Glama A, 12+ Models & 9 Clients):** [rhinorescuejason-cpu/freefall-anywhere](https://github.com/rhinorescuejason-cpu/freefall-anywhere)
 
-We stress-tested upstream Freefall live on an **Apple M4 Max (128 GB)** across **Gemini 3.5 Flash / Flash-Lite**, **Kimi K2.7**, and **local Qwen2.5-VL-7B-4bit (MLX)** — and built a **zero-training, model-agnostic Goal-JEPA Harness (`v0.9.1`)** that turns expensive trial-and-error GUI loops into **$0.01 optimal-path runners** with **67 ms / $0-visual-token local fuzzy file search** and **self-learning app memory**.
+We stress-tested upstream Freefall live on an **Apple M4 Max (128 GB)** across **Gemini 3.5 Flash / Flash-Lite**, **Kimi K2.7**, and **local Qwen2.5-VL-7B-4bit (MLX)** — and built a **zero-training, model-agnostic Goal-JEPA Harness (`v0.9.1`)** that gives anyone a **Skydive-like `Option+F` desktop agent** at everyday cost (**~$0.02–$0.03** for an 8-milestone 4-app office marathon; **$0.04 billed total** across 3 back-to-back tasks including 67 ms / $0-visual-token local file search + WPS doc writing + 4-app workflow) with **self-growing app memory**.
+
+## Live Demo (4 Real Apps · 8 Milestones · 9 Turns · ~$0.03)
+
+![Freefall-JEPA Option+F Live Demo](docs/demo.gif)
+
+> **What you're seeing:** Press `Option+F` from anywhere → Freefall-JEPA compiles an optimal goal-backward plan, navigates 5 live GitHub repos with local JEPA zero-token page-settle waiting, updates a live web calculator (`8 → 12` episodes), auto-clears macOS Calculator to sum `2,028`, writes the structured report in Apple Notes, and **auto-distills app experience** so it gets faster and cheaper every time you use it.
 
 ---
 

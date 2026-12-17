@@ -11,7 +11,13 @@
 📖 **完整 M4 Max 实测对比文章：** [shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks](https://shortscutai.com/compare/freefall-jepa-vs-gemini-kimi-qwen-vl-macos-benchmarks)  
 🔌 **配套多模型 MCP 配置工具（Glama A 级）：** [rhinorescuejason-cpu/freefall-anywhere](https://github.com/rhinorescuejason-cpu/freefall-anywhere)
 
-我们在 **Apple M4 Max（128 GB 统一内存）** 上从零打磨出这套**免训练、不绑定特定模型**的桌面控制层，把原本昂贵易迷路的“逐帧看图试错”升级为**终点反推 + 本地毫秒级快车道 + 遇阻闭环重规划 + 越用越熟的自学习助手**。
+我们在 **Apple M4 Max（128 GB 统一内存）** 上从零打磨出这套**免训练、不绑定特定模型**的桌面控制层，让普通人也能用上**高性价比的类 Skydive 桌面 Agent**（`Option+F` 一键悬浮直控）：8 里程碑跨 4 应用办公长任务实测仅 **9 轮 / 约 `$0.03`**（连跑本地秒搜文件 + WPS 写文档 + 4 应用长任务实扣仅 **`$0.04`**），跑完还会自动沉淀软件操作经验，**越用越熟、越用越省**。
+
+## 真实实机演示（4 个真实应用 · 8 个里程碑 · 9 轮 · 约 `$0.03`）
+
+![Freefall-JEPA 真实桌面演示](docs/demo.gif)
+
+> **演示全流程：** 按下 `Option+F` 呼出居中悬浮框下发一句话任务 → 终点反推规划 + 本地 JEPA 零 Token 等待，连查 5 个实时 GitHub 仓库 → 修改在线计算器表单（`8 → 12` 集）→ 打开苹果计算器自动清零汇总 `2,028` → 打开备忘录输出完整中文报告，并自动蒸馏软件操作经验留待下次提速。
 
 ---
 
